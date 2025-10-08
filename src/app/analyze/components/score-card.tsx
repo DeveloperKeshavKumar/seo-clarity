@@ -12,20 +12,21 @@ interface ScoreCardProps {
 }
 
 const iconMap: { [key: string]: React.ReactNode } = {
-  'Performance': <Gauge className="w-6 h-6" />,
-  'Accessibility': <Accessibility className="w-6 h-6" />,
-  'Best Practices': <ShieldCheck className="w-6 h-6" />,
-  'SEO': <LineChart className="w-6 h-6" />,
+  'performance': <Gauge className="w-6 h-6" />,
+  'accessibility': <Accessibility className="w-6 h-6" />,
+  'best-practices': <ShieldCheck className="w-6 h-6" />,
+  'seo': <LineChart className="w-6 h-6" />,
 };
 
 export function ScoreCard({ title, score }: ScoreCardProps) {
   const chartData = [{ name: title, value: score, fill: 'hsl(var(--primary))' }];
+  const categoryId = title.toLowerCase().replace(/\s/g, '-');
   
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-base font-medium">{title}</CardTitle>
-        <div className="text-muted-foreground">{iconMap[title] || null}</div>
+        <div className="text-muted-foreground">{iconMap[categoryId] || null}</div>
       </CardHeader>
       <CardContent className="flex-1 flex items-center justify-center pt-4">
         <ChartContainer
@@ -44,6 +45,7 @@ export function ScoreCard({ title, score }: ScoreCardProps) {
             outerRadius="100%"
             barSize={12}
             cy="50%"
+            domain={[0, 100]}
           >
             <PolarGrid
               gridType="circle"

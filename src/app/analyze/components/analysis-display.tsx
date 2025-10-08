@@ -18,6 +18,9 @@ export default function AnalysisDisplay({ result }: AnalysisDisplayProps) {
             <CardDescription>Analysis for</CardDescription>
             <CardTitle className="text-2xl font-bold text-primary break-all">{result.url}</CardTitle>
         </CardHeader>
+        <CardContent>
+          <p className="text-center text-sm text-muted-foreground">All scores are based on a mobile performance analysis.</p>
+        </CardContent>
       </Card>
       <Card className="text-center">
         <CardHeader>

@@ -28,6 +28,7 @@ export async function analyzeUrl(
   formData: FormData
 ): Promise<AnalysisState> {
   const apiKey = process.env.GOOGLE_PAGESPEED_API_KEY;
+  const strategy = 'mobile';
 
   if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
     const errorMessage = 'The Google PageSpeed API key is missing. Please add it to the .env file in your project to continue.';
@@ -44,7 +45,7 @@ export async function analyzeUrl(
   const validatedUrl = validation.data;
   const apiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(
     validatedUrl
-  )}&strategy=mobile&category=PERFORMANCE&category=ACCESSIBILITY&category=BEST_PRACTICES&category=SEO&key=${apiKey}`;
+  )}&strategy=${strategy}&category=PERFORMANCE&category=ACCESSIBILITY&category=BEST_PRACTICES&category=SEO&key=${apiKey}`;
 
   try {
     const response = await fetch(apiUrl);
