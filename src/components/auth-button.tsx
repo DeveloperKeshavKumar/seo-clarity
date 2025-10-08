@@ -7,6 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { LogIn, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { Skeleton } from './ui/skeleton';
+
 
 export function AuthButton() {
   const { user, isUserLoading } = useUser();
@@ -26,7 +28,7 @@ export function AuthButton() {
   };
 
   if (isUserLoading) {
-    return <div className="h-10 w-24 rounded-md bg-muted animate-pulse" />;
+    return <Skeleton className="h-10 w-24 rounded-md" />;
   }
 
   if (!user) {

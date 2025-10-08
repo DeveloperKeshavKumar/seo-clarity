@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, useEffect } from 'react';
+import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { analyzeUrl } from '../actions';
 import { Button } from '@/components/ui/button';
@@ -53,7 +53,7 @@ function AuthWall() {
             <CardContent className="flex justify-center">
                 <Button onClick={handleSignIn}>
                     <LogIn className="mr-2 h-4 w-4" />
-                    Login with Google
+                    Login
                 </Button>
             </CardContent>
         </Card>
