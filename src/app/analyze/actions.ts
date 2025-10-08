@@ -1,3 +1,4 @@
+
 'use server';
 
 import { simplifySEOExplanations } from '@/ai/flows/simplify-seo-explanations';
@@ -58,11 +59,17 @@ export async function analyzeUrl(
         return { error: "The daily limit for the PageSpeed API has been reached. This might be due to a shared project quota. Please try again later or use a different API key." };
       }
 
-      return { error: `Failed to analyze URL. Status: ${response.status}. ${errorData.error.message}` };
+      const message = errorData?.error?.message || 'An unknown error occurred with the PageSpeed API.';
+      return { error: `Failed to analyze URL. Status: ${response.status}. ${message}` };
     }
 
     const data = await response.json();
     const lighthouseResult = data.lighthouseResult;
+
+    if (!lighthouseResult) {
+        console.error('Lighthouse result is missing from API response:', data);
+        return { error: 'Analysis failed: The API response did not contain a valid Lighthouse result.' };
+    }
 
     const categoryScores: CategoryScore[] = Object.values(lighthouseResult.categories).map((category: any) => ({
       id: category.id,
@@ -93,6 +100,9 @@ export async function analyzeUrl(
     return { result };
   } catch (error) {
     console.error('Error analyzing URL:', error);
+    if (error instanceof Error) {
+        return { error: `An unexpected error occurred: ${error.message}` };
+    }
     return { error: 'An unexpected error occurred during analysis.' };
   }
 }
