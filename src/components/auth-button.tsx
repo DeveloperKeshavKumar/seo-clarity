@@ -15,6 +15,8 @@ export function AuthButton() {
   const handleGoogleSignIn = () => {
     if (auth) {
       const provider = new GoogleAuthProvider();
+      // The sign-in process will be handled by the onAuthStateChanged listener
+      // in the useUser hook after the redirect.
       signInWithRedirect(auth, provider);
     }
   };
