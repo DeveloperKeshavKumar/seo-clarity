@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { useAuth } from '@/firebase';
-import { useRouter, usePathname } from 'next/navigation';
 
 export interface UserHookResult {
     user: User | null;
@@ -12,8 +11,6 @@ export interface UserHookResult {
 
 export const useUser = (): UserHookResult => {
     const auth = useAuth();
-    const router = useRouter();
-    const pathname = usePathname();
     const [user, setUser] = useState<User | null>(null);
     const [isUserLoading, setIsUserLoading] = useState(true);
     const [userError, setUserError] = useState<Error | null>(null);
@@ -29,9 +26,6 @@ export const useUser = (): UserHookResult => {
             (firebaseUser) => {
                 setUser(firebaseUser);
                 setIsUserLoading(false);
-                if (firebaseUser && pathname === '/login') {
-                    router.replace('/analyze');
-                }
             },
             (error) => {
                 console.error("useUser: onAuthStateChanged error:", error);
@@ -41,7 +35,7 @@ export const useUser = (): UserHookResult => {
         );
 
         return () => unsubscribe();
-    }, [auth, router, pathname]);
+    }, [auth]);
 
     return { user, isUserLoading, userError };
 };
