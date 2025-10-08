@@ -2,13 +2,74 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useUser } from '@/firebase';
+import { useUserUsage } from '@/hooks/use-user-usage';
+import { cn } from '@/lib/utils';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
+const features = [
+  {
+    icon: <CheckCircle2 className="w-5 h-5 text-primary" />,
+    title: 'In-Depth SEO Analysis',
+    description: 'Run comprehensive tests on performance, accessibility, best practices, and SEO for mobile and desktop.',
+  },
+  {
+    icon: <CheckCircle2 className="w-5 h-5 text-primary" />,
+    title: 'AI-Powered Recommendations',
+    description: 'Turn complex SEO jargon into simple, actionable steps with our AI explanation feature.',
+  },
+  {
+    icon: <CheckCircle2 className="w-5 h-5 text-primary" />,
+    title: 'Track Your Progress',
+    description: 'A dedicated dashboard to view your latest report, track daily usage, and browse your analysis history.',
+  },
+];
+
+const pricingTiers = [
+    {
+        name: 'Free',
+        price: '$0',
+        description: 'For individuals and hobbyists getting started with SEO.',
+        features: ['1 Analysis per day', '1 AI Explanation per day'],
+        tierId: 'free',
+        highlight: false,
+    },
+    {
+        name: 'Pro',
+        price: '$25',
+        description: 'For professionals and small businesses who need more.',
+        features: ['100 Analyses per day', 'Unlimited AI Explanations'],
+        tierId: 'pro',
+        highlight: true,
+    },
+    {
+        name: 'Enterprise',
+        price: 'Contact Us',
+        description: 'For large teams with custom needs and integrations.',
+        features: ['Unlimited Analyses', 'Unlimited AI Explanations', 'Dedicated Support'],
+        tierId: 'enterprise',
+        highlight: false,
+    },
+];
 
 export default function Home() {
   const { user } = useUser();
-  const href = user ? "/analyze" : "/login";
+  const { tier: currentTier } = useUserUsage();
+
+  const getCtaText = (tierId: string) => {
+    if (!user) return 'Get Started';
+    if (currentTier === tierId) return 'Your Current Plan';
+    if (tierId === 'enterprise') return 'Contact Sales';
+    return 'Upgrade';
+  };
+
+  const getHref = (tierId: string) => {
+    if (tierId === 'enterprise') return 'mailto:sales@example.com';
+    return user ? '/analyze' : '/login';
+  }
+
 
   return (
     <div className="flex flex-col bg-background">
@@ -23,11 +84,73 @@ export default function Home() {
             </p>
             <div className="mt-8">
               <Button asChild size="lg">
-                <Link href={href}>
+                <Link href={user ? '/analyze' : '/login'}>
                     Get Started <ArrowRight className="ml-2" />
                 </Link>
               </Button>
             </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section id="features" className="w-full py-16 md:py-24 bg-muted/50">
+        <div className="container mx-auto px-4 md:px-6">
+            <div className="text-center mb-12">
+                <h2 className="text-3xl md:text-4xl font-bold font-headline">Everything You Need to Succeed</h2>
+                <p className="text-lg text-muted-foreground mt-2">Powerful features to put you in control of your SEO.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {features.map((feature, index) => (
+                    <div key={index} className="flex items-start space-x-4">
+                        <div className="flex-shrink-0 mt-1">{feature.icon}</div>
+                        <div>
+                            <h3 className="text-lg font-semibold">{feature.title}</h3>
+                            <p className="text-muted-foreground mt-1">{feature.description}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+      </section>
+
+      {/* Pricing Section */}
+      <section id="pricing" className="w-full py-16 md:py-24">
+        <div className="container mx-auto px-4 md:px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold font-headline">Choose Your Plan</h2>
+            <p className="text-lg text-muted-foreground mt-2">Simple pricing for businesses of all sizes.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+            {pricingTiers.map((tier) => (
+              <Card key={tier.name} className={cn('flex flex-col', { 'border-primary ring-2 ring-primary': tier.highlight })}>
+                <CardHeader>
+                  <CardTitle className="text-2xl font-bold">{tier.name}</CardTitle>
+                  <CardDescription>{tier.description}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow space-y-6">
+                  <div className="text-4xl font-bold">
+                    {tier.price}
+                    {tier.price !== 'Contact Us' && <span className="text-sm font-normal text-muted-foreground">/month</span>}
+                  </div>
+                  <ul className="space-y-3">
+                    {tier.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2">
+                        <CheckCircle2 className="w-5 h-5 text-primary" />
+                        <span className="text-muted-foreground">{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+                <div className="p-6 pt-0 mt-auto">
+                  <Button asChild className="w-full" variant={tier.highlight ? 'default' : 'outline'} disabled={user ? currentTier === tier.tierId : false}>
+                    <Link href={getHref(tier.tierId)}>
+                      {getCtaText(tier.tierId)}
+                    </Link>
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -37,7 +160,7 @@ export default function Home() {
             <h2 className="text-3xl font-bold font-headline mb-4">Ready to Improve Your SEO?</h2>
             <p className="text-muted-foreground mb-8 max-w-xl mx-auto">Enter your URL and get a free, detailed analysis in seconds. No credit card required.</p>
             <Button asChild size="lg">
-                <Link href={href}>
+                <Link href={user ? "/analyze" : "/login"}>
                     Start Your Free Analysis
                 </Link>
             </Button>
