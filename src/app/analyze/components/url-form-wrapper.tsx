@@ -26,7 +26,7 @@ function SubmitButton() {
   const { limitReached, usage } = useUserUsage();
 
   const isDisabled = pending || limitReached.analyses;
-  const showAttemptsLeft = limitReached.analyses && usage.limit.analyses !== Infinity;
+  const showAttemptsLeft = usage.limit.analyses !== Infinity && usage.limit.analyses - usage.count.analyses <= 0;
 
   const button = (
     <Button type="submit" disabled={isDisabled} className="w-full md:w-auto">
@@ -54,7 +54,7 @@ function SubmitButton() {
         </TooltipTrigger>
         {limitReached.analyses && (
           <TooltipContent>
-            <p>You&apos;ve reached your daily limit of {usage.limit.analyses} analysis.</p>
+            <p>You've reached your daily limit of {usage.limit.analyses} analysis.</p>
           </TooltipContent>
         )}
       </Tooltip>
@@ -100,14 +100,98 @@ function LoadingSkeleton() {
     );
 }
 
+function AnalysisLoadingSkeleton() {
+  return (
+    <div className="space-y-8 animate-pulse">
+        <div className="flex items-center justify-center space-x-2">
+            <Skeleton className="h-5 w-5 rounded-full" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-6 w-11 rounded-full" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-5 w-5 rounded-full" />
+        </div>
+        <Card>
+            <CardHeader className="text-center">
+                <Skeleton className="h-4 w-24 mx-auto" />
+                <Skeleton className="h-8 w-1/2 mx-auto" />
+            </CardHeader>
+            <CardContent>
+                <Skeleton className="h-4 w-3/4 mx-auto" />
+            </CardContent>
+        </Card>
+        <Card className="text-center">
+            <CardHeader>
+                <Skeleton className="h-4 w-1/3 mx-auto" />
+                <Skeleton className="h-16 w-24 mx-auto" />
+            </CardHeader>
+            <CardContent>
+                <Skeleton className="h-4 w-2/3 mx-auto" />
+            </CardContent>
+        </Card>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[...Array(4)].map((_, i) => (
+                <Card key={i}>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <Skeleton className="h-5 w-2/3" />
+                        <Skeleton className="h-6 w-6" />
+                    </CardHeader>
+                    <CardContent className="flex-1 flex items-center justify-center pt-4">
+                        <Skeleton className="h-32 w-32 rounded-full" />
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    </div>
+  );
+}
+
+function FormContent({ state }: { state: AnalysisState }) {
+  const [strategy, setStrategy] = useState<Strategy>('mobile');
+  const { pending } = useFormStatus();
+
+  const resultForStrategy = state.result ? state.result[strategy] : null;
+
+  if (pending) {
+    return <AnalysisLoadingSkeleton />;
+  }
+  
+  return (
+    <>
+      {state.error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
+      )}
+
+      {state.result && (
+         <div className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 space-y-8">
+            
+            <div className="flex items-center justify-center space-x-2">
+                <Smartphone className={`w-5 h-5 ${strategy === 'mobile' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <Label htmlFor="strategy-switch" className="text-muted-foreground">Mobile</Label>
+                <Switch
+                    id="strategy-switch"
+                    checked={strategy === 'desktop'}
+                    onCheckedChange={(checked) => setStrategy(checked ? 'desktop' : 'mobile')}
+                />
+                <Label htmlFor="strategy-switch" className="text-muted-foreground">Desktop</Label>
+                <Monitor className={`w-5 h-5 ${strategy === 'desktop' ? 'text-primary' : 'text-muted-foreground'}`} />
+            </div>
+
+            {resultForStrategy && <AnalysisDisplay result={resultForStrategy} strategy={strategy} />}
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function UrlFormWrapper() {
   const [state, formAction] = useActionState(analyzeUrl, initialState);
-  const [strategy, setStrategy] = useState<Strategy>('mobile');
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { usage, isUsageLoading } = useUserUsage();
-  
-  const resultForStrategy = state.result ? state.result[strategy] : null;
 
   const updateUserUsage = () => {
     if (!user || !firestore) return;
@@ -193,48 +277,26 @@ export default function UrlFormWrapper() {
     <div className="space-y-8">
       <Card>
         <CardContent className="p-6">
-          <form action={formAction} className="flex flex-col md:flex-row gap-4">
-            <Input
-              type="url"
-              name="url"
-              placeholder="https://example.com"
-              required
-              pattern="https?://.*"
-              title="Please enter a valid URL (e.g., https://example.com)"
-              className="flex-grow"
-              defaultValue={state.result?.mobile.url}
-            />
-            <SubmitButton />
+          <form action={formAction}>
+            <div className="flex flex-col md:flex-row gap-4">
+              <Input
+                type="url"
+                name="url"
+                placeholder="https://example.com"
+                required
+                pattern="https?://.*"
+                title="Please enter a valid URL (e.g., https://example.com)"
+                className="flex-grow"
+                defaultValue={state.result?.mobile.url}
+              />
+              <SubmitButton />
+            </div>
+            <div className="mt-8">
+              <FormContent state={state} />
+            </div>
           </form>
         </CardContent>
       </Card>
-      
-      {state.error && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>{state.error}</AlertDescription>
-        </Alert>
-      )}
-
-      {state.result && (
-         <div className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 space-y-8">
-            
-            <div className="flex items-center justify-center space-x-2">
-                <Smartphone className={`w-5 h-5 ${strategy === 'mobile' ? 'text-primary' : 'text-muted-foreground'}`} />
-                <Label htmlFor="strategy-switch" className="text-muted-foreground">Mobile</Label>
-                <Switch
-                    id="strategy-switch"
-                    checked={strategy === 'desktop'}
-                    onCheckedChange={(checked) => setStrategy(checked ? 'desktop' : 'mobile')}
-                />
-                <Label htmlFor="strategy-switch" className="text-muted-foreground">Desktop</Label>
-                <Monitor className={`w-5 h-5 ${strategy === 'desktop' ? 'text-primary' : 'text-muted-foreground'}`} />
-            </div>
-
-            {resultForStrategy && <AnalysisDisplay result={resultForStrategy} strategy={strategy} />}
-        </div>
-      )}
     </div>
   );
 }
