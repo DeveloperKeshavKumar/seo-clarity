@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
 import { analyzeUrl } from '../actions';
 import { Button } from '@/components/ui/button';
@@ -12,9 +12,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { AnalysisState, Strategy } from '@/lib/types';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { useUser } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 const initialState: AnalysisState = {};
 
@@ -79,8 +80,25 @@ export default function UrlFormWrapper() {
   const [state, formAction] = useActionState(analyzeUrl, initialState);
   const [strategy, setStrategy] = useState<Strategy>('mobile');
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   
   const resultForStrategy = state.result ? state.result[strategy] : null;
+
+  useEffect(() => {
+    if (state.result && user && firestore) {
+      const mobileResult = state.result.mobile;
+      const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
+      addDoc(analysisRef, {
+          userId: user.uid,
+          url: mobileResult.url,
+          seoScore: mobileResult.overallScore,
+          analysisDate: serverTimestamp(),
+          recommendations: mobileResult.recommendations.map(r => ({ title: r.title, description: r.description.substring(0, 200) })),
+      }).catch(error => {
+          console.error("Failed to save analysis to Firestore:", error);
+      });
+    }
+  }, [state.result, user, firestore]);
 
   if (isUserLoading) {
     return <LoadingSkeleton />;

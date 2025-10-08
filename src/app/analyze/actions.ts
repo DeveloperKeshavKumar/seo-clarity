@@ -3,9 +3,6 @@
 import { simplifySEOExplanations } from '@/ai/flows/simplify-seo-explanations';
 import { AnalysisResult, AnalysisState, CategoryScore, Recommendation, Strategy } from '@/lib/types';
 import { z } from 'zod';
-import { getFirestore, doc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase';
-import { getAuth } from 'firebase/auth';
 
 const UrlSchema = z.string().url({ message: 'Please enter a valid URL.' });
 const TextSchema = z.string();
@@ -86,12 +83,6 @@ export async function analyzeUrl(
   formData: FormData
 ): Promise<AnalysisState> {
   const apiKey = process.env.GOOGLE_PAGESPEED_API_KEY;
-  const { firestore, auth } = initializeFirebase();
-  const user = auth.currentUser;
-
-  if (!user) {
-    return { ...prevState, error: 'You must be logged in to analyze a URL.' };
-  }
 
   if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
     const errorMessage = 'The Google PageSpeed API key is missing. Please add it to the .env file in your project to continue.';
@@ -113,19 +104,6 @@ export async function analyzeUrl(
       fetchPageSpeedData(validatedUrl, 'desktop', apiKey),
     ]);
     
-    // Save to Firestore - don't block the UI response
-    const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
-    addDoc(analysisRef, {
-        userId: user.uid,
-        url: validatedUrl,
-        seoScore: mobileResult.overallScore, // Use mobile score as the primary score
-        analysisDate: serverTimestamp(),
-        recommendations: mobileResult.recommendations.map(r => ({ title: r.title, description: r.description.substring(0, 200) })), // Store title and a snippet
-    }).catch(error => {
-        console.error("Failed to save analysis to Firestore:", error);
-        // Don't fail the whole request, just log the error
-    });
-
     return { result: { mobile: mobileResult, desktop: desktopResult } };
 
   } catch (error) {
