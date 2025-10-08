@@ -25,14 +25,14 @@ const features = [
 
 const pricingTiers = [
     {
-        name: 'Basic',
-        price: '$19',
+        name: 'Free',
+        price: '₹0',
         priceSuffix: '/mo',
         description: 'For individuals and small teams just getting started.',
         features: [
-            '10 Analyses per day',
+            '1 Analysis per day',
+            '1 AI Explanation per day',
             'Basic SEO Metrics',
-            'AI Explanations',
             'Email Support',
         ],
         cta: 'Get Started',
@@ -40,15 +40,15 @@ const pricingTiers = [
     },
     {
         name: 'Pro',
-        price: '$49',
+        price: '₹1499',
         priceSuffix: '/mo',
         description: 'For growing businesses that need more power and insights.',
         features: [
             '100 Analyses per day',
+            'Unlimited AI Explanations',
             'Advanced SEO Metrics',
-            'AI Explanations',
             'Priority Email Support',
-            'Historical Data',
+            'Historical Data & Trends',
         ],
         cta: 'Upgrade to Pro',
         href: '/analyze',

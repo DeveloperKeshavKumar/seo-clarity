@@ -98,7 +98,12 @@
           "type": "array",
           "description": "Actionable recommendations for improving the website's SEO performance.",
           "items": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "description": { "type": "string" }
+            },
+            "required": ["title"]
           }
         }
       },
@@ -107,8 +112,7 @@
         "userId",
         "url",
         "seoScore",
-        "analysisDate",
-        "recommendations"
+        "analysisDate"
       ]
     }
   },
