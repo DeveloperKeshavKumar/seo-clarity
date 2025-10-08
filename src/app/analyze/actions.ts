@@ -88,6 +88,7 @@ export async function analyzeUrl(
 
 
     const result: AnalysisResult = {
+      url: validatedUrl,
       overallScore,
       categoryScores,
       recommendations: failedAudits,

@@ -13,6 +13,12 @@ interface AnalysisDisplayProps {
 export default function AnalysisDisplay({ result }: AnalysisDisplayProps) {
   return (
     <div className="space-y-8">
+       <Card>
+        <CardHeader className="text-center">
+            <CardDescription>Analysis for</CardDescription>
+            <CardTitle className="text-2xl font-bold text-primary break-all">{result.url}</CardTitle>
+        </CardHeader>
+      </Card>
       <Card className="text-center">
         <CardHeader>
           <CardDescription>Overall SEO Score</CardDescription>

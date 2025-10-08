@@ -14,18 +14,21 @@ interface RecommendationItemProps {
 
 export default function RecommendationItem({ recommendation }: RecommendationItemProps) {
   const [simplifiedDescription, setSimplifiedDescription] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [isSimplified, setIsSimplified] = useState(false);
 
   const handleSimplification = () => {
-    if (simplifiedDescription) return; // Don't simplify if already done
     startTransition(async () => {
+      setError(null);
       const result = await simplifyAction(recommendation.description);
       if ('simplifiedText' in result) {
         setSimplifiedDescription(result.simplifiedText);
       } else {
-        // In case of error, show the original description as fallback
-        setSimplifiedDescription(recommendation.description);
+        setError(result.error || "An unknown error occurred.");
+        setSimplifiedDescription(null);
       }
+      setIsSimplified(true);
     });
   };
 
@@ -46,23 +49,39 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
           
           <Button variant="outline" size="sm" onClick={handleSimplification} disabled={isPending}>
             <Sparkles className="w-4 h-4 mr-2" />
-            {isPending ? "Simplifying..." : (simplifiedDescription ? "AI Explanation" : "Explain with AI")}
+            {isPending ? "Simplifying..." : (isSimplified ? "AI Explanation" : "Explain with AI")}
           </Button>
 
-          {simplifiedDescription && (
+          {isPending && (
+              <div className="space-y-2 rounded-md border border-dashed p-4">
+                  <h4 className="flex items-center gap-2 font-semibold text-foreground not-prose">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                    Simplified Explanation
+                  </h4>
+                  <div className="space-y-2">
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-2/3" />
+                  </div>
+              </div>
+          )}
+
+          {!isPending && simplifiedDescription && (
             <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground space-y-2 rounded-md border border-dashed p-4">
                 <h4 className="flex items-center gap-2 font-semibold text-foreground not-prose">
                   <Sparkles className="w-4 h-4 text-primary" />
                   Simplified Explanation
                 </h4>
-                {isPending && !simplifiedDescription ? (
-                    <div className="space-y-2">
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-2/3" />
-                    </div>
-                ) : (
-                    <p>{simplifiedDescription}</p>
-                )}
+                <p>{simplifiedDescription}</p>
+            </div>
+          )}
+
+          {!isPending && error && (
+            <div className="prose prose-sm dark:prose-invert max-w-none text-destructive space-y-2 rounded-md border border-destructive/50 p-4">
+                 <h4 className="flex items-center gap-2 font-semibold not-prose">
+                    <AlertCircle className="w-4 h-4" />
+                    Simplification Error
+                </h4>
+                <p>{error}</p>
             </div>
           )}
         </AccordionContent>

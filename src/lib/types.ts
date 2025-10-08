@@ -11,6 +11,7 @@ export interface Recommendation {
 }
 
 export interface AnalysisResult {
+  url: string;
   overallScore: number;
   categoryScores: CategoryScore[];
   recommendations: Recommendation[];

@@ -77,7 +77,7 @@ export function ScoreCard({ title, score }: ScoreCardProps) {
             />
              <ChartTooltip
               cursor={false}
-              content={<ChartTooltipContent hideLabel />}
+              content={<ChartTooltipContent hideLabel nameKey="name" />}
             />
           </RadialBarChart>
         </ChartContainer>
