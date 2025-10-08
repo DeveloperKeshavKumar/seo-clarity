@@ -7,7 +7,7 @@ import { useState, useTransition } from 'react';
 import { simplifyAction } from '../actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useUserUsage } from '@/hooks/use-user-usage';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { doc, increment, setDoc, updateDoc } from 'firebase/firestore';
@@ -24,22 +24,26 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
   const firestore = useFirestore();
   const { usage, limitReached } = useUserUsage();
 
-  const updateUserUsage = async () => {
+  const updateUserUsage = () => {
     if (!user || !firestore) return;
     const userRef = doc(firestore, 'users', user.uid);
     const today = new Date().toISOString().split('T')[0];
 
-    if (usage.lastUsageDate === today) {
-        await updateDoc(userRef, {
-            simplificationsToday: increment(1)
+    const payload = {
+        simplificationsToday: increment(1),
+        ...(usage.lastUsageDate !== today && { analysesToday: 0, lastUsageDate: today })
+    };
+    
+    const docPromise = usage.lastUsageDate === today ? updateDoc(userRef, payload) : setDoc(userRef, payload, { merge: true });
+
+    docPromise.catch(error => {
+        const permissionError = new FirestorePermissionError({
+            path: userRef.path,
+            operation: usage.lastUsageDate === today ? 'update' : 'write',
+            requestResourceData: payload,
         });
-    } else {
-        await setDoc(userRef, {
-            simplificationsToday: 1,
-            analysesToday: 0, // Reset analyses as well if it's a new day
-            lastUsageDate: today
-        }, { merge: true });
-    }
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
 
@@ -58,7 +62,7 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
       const result = await simplifyAction(recommendation.description);
       if ('simplifiedText' in result) {
         setSimplifiedDescription(result.simplifiedText);
-        await updateUserUsage();
+        updateUserUsage();
       } else {
         setError(result.error || "An unknown error occurred.");
         setSimplifiedDescription(null);

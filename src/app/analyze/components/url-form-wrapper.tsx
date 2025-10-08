@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { AnalysisState, Strategy } from '@/lib/types';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { collection, addDoc, serverTimestamp, doc, setDoc, updateDoc, increment } from 'firebase/firestore';
@@ -114,17 +114,21 @@ export default function UrlFormWrapper() {
     const userRef = doc(firestore, 'users', user.uid);
     const today = new Date().toISOString().split('T')[0];
 
-    if (usage.lastUsageDate === today) {
-        await updateDoc(userRef, {
-            analysesToday: increment(1)
+    const payload = {
+        analysesToday: increment(1),
+        ...(usage.lastUsageDate !== today && { simplificationsToday: 0, lastUsageDate: today })
+    };
+
+    const docPromise = usage.lastUsageDate === today ? updateDoc(userRef, payload) : setDoc(userRef, payload, { merge: true });
+
+    docPromise.catch(error => {
+        const permissionError = new FirestorePermissionError({
+            path: userRef.path,
+            operation: usage.lastUsageDate === today ? 'update' : 'write',
+            requestResourceData: payload,
         });
-    } else {
-        await setDoc(userRef, {
-            analysesToday: 1,
-            simplificationsToday: 0,
-            lastUsageDate: today
-        }, { merge: true });
-    }
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
   useEffect(() => {
@@ -133,26 +137,36 @@ export default function UrlFormWrapper() {
       startTransition(async () => {
           const { mobile, desktop } = state.result!;
           const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
-          try {
-            await addDoc(analysisRef, {
-                userId: user.uid,
-                url: mobile.url,
-                analysisDate: serverTimestamp(),
-                mobile: {
-                  overallScore: mobile.overallScore,
-                  categoryScores: mobile.categoryScores,
-                },
-                desktop: {
-                  overallScore: desktop.overallScore,
-                  categoryScores: desktop.categoryScores,
-                },
+          
+          const analysisData = {
+              userId: user.uid,
+              url: mobile.url,
+              analysisDate: serverTimestamp(),
+              mobile: {
+                overallScore: mobile.overallScore,
+                categoryScores: mobile.categoryScores,
+              },
+              desktop: {
+                overallScore: desktop.overallScore,
+                categoryScores: desktop.categoryScores,
+              },
+          };
+
+          addDoc(analysisRef, analysisData)
+            .then(() => {
+                updateUserUsage();
+            })
+            .catch(error => {
+                const permissionError = new FirestorePermissionError({
+                    path: analysisRef.path,
+                    operation: 'create',
+                    requestResourceData: analysisData,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            })
+            .finally(() => {
+                setIsSaving(false);
             });
-            await updateUserUsage();
-          } catch (error) {
-              console.error("Failed to save analysis to Firestore:", error);
-          } finally {
-            setIsSaving(false);
-          }
       });
     }
   }, [state.result, user, firestore]);
