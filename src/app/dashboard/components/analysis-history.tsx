@@ -74,6 +74,13 @@ export default function AnalysisHistory() {
         return <LoadingSkeleton />;
     }
 
+    const sortedAnalyses = analyses
+        ? [...analyses]
+            .filter(a => a.analysisDate && !isNaN(new Date(a.analysisDate).getTime()))
+            .sort((a, b) => new Date(b.analysisDate).getTime() - new Date(a.analysisDate).getTime())
+        : [];
+
+
     return (
         <Card>
             <CardHeader>
@@ -81,7 +88,7 @@ export default function AnalysisHistory() {
                 <CardDescription>A list of your recent website analyses.</CardDescription>
             </CardHeader>
             <CardContent>
-                {analyses && analyses.length > 0 ? (
+                {sortedAnalyses.length > 0 ? (
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -90,7 +97,7 @@ export default function AnalysisHistory() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {analyses.sort((a,b) => new Date(b.analysisDate).getTime() - new Date(a.analysisDate).getTime()).map((analysis) => (
+                            {sortedAnalyses.map((analysis) => (
                                 <TableRow key={analysis.id}>
                                     <TableCell className="font-medium break-all">{analysis.url}</TableCell>
                                     <TableCell className="text-right">{format(new Date(analysis.analysisDate), "MMM d, yyyy 'at' h:mm a")}</TableCell>
