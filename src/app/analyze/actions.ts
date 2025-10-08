@@ -18,8 +18,8 @@ export async function simplifyAction(text: string): Promise<{ simplifiedText: st
       return { simplifiedText: result.simplifiedText };
     } catch (e) {
       console.error('Failed to simplify text:', e);
-      // Return the original text if simplification fails
-      return { simplifiedText: "Couldn't simplify this explanation, but here's the original: " + text };
+      // Return a friendly error if simplification fails
+      return { simplifiedText: "Sorry, we couldn't simplify this explanation at the moment." };
     }
 }
 
@@ -53,6 +53,11 @@ export async function analyzeUrl(
     if (!response.ok) {
       const errorData = await response.json();
       console.error('PageSpeed API Error:', errorData);
+
+      if (response.status === 429) {
+        return { error: "The daily limit for the PageSpeed API has been reached. Please try again later or use a different API key." };
+      }
+
       return { error: `Failed to analyze URL. Status: ${response.status}. ${errorData.error.message}` };
     }
 
