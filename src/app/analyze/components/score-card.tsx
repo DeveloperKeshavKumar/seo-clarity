@@ -1,0 +1,87 @@
+'use client';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Accessibility, Gauge, LineChart, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { Label, PolarGrid, RadialBar, RadialBarChart } from 'recharts';
+
+interface ScoreCardProps {
+  title: string;
+  score: number;
+}
+
+const iconMap: { [key: string]: React.ReactNode } = {
+  'Performance': <Gauge className="w-6 h-6" />,
+  'Accessibility': <Accessibility className="w-6 h-6" />,
+  'Best Practices': <ShieldCheck className="w-6 h-6" />,
+  'SEO': <LineChart className="w-6 h-6" />,
+};
+
+export function ScoreCard({ title, score }: ScoreCardProps) {
+  const chartData = [{ name: title, value: score, fill: 'hsl(var(--primary))' }];
+  
+  return (
+    <Card className="flex flex-col">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-base font-medium">{title}</CardTitle>
+        <div className="text-muted-foreground">{iconMap[title] || null}</div>
+      </CardHeader>
+      <CardContent className="flex-1 flex items-center justify-center pt-4">
+        <ChartContainer
+          config={{
+            value: {
+              label: 'Score',
+            },
+          }}
+          className="mx-auto aspect-square h-full w-full"
+        >
+          <RadialBarChart
+            data={chartData}
+            startAngle={90}
+            endAngle={-270}
+            innerRadius="70%"
+            outerRadius="100%"
+            barSize={12}
+            cy="50%"
+          >
+            <PolarGrid
+              gridType="circle"
+              radialLines={false}
+              stroke="none"
+              className="fill-muted"
+            />
+            <RadialBar dataKey="value" background cornerRadius={5} />
+            <Label
+              content={({ viewBox }) => {
+                if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
+                  return (
+                    <text
+                      x={viewBox.cx}
+                      y={viewBox.cy}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                    >
+                      <tspan
+                        x={viewBox.cx}
+                        y={viewBox.cy}
+                        className="fill-foreground text-4xl font-bold"
+                      >
+                        {score.toLocaleString()}
+                      </tspan>
+                    </text>
+                  );
+                }
+                return null;
+              }}
+            />
+             <ChartTooltip
+              cursor={false}
+              content={<ChartTooltipContent hideLabel />}
+            />
+          </RadialBarChart>
+        </ChartContainer>
+      </CardContent>
+    </Card>
+  );
+}
