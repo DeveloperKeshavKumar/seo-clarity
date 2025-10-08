@@ -77,32 +77,18 @@
         "features"
       ]
     },
-    "Analysis": {
+    "AnalysisSummary": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Analysis",
+      "title": "AnalysisSummary",
       "type": "object",
-      "description": "Represents a historical record of an SEO analysis performed on a website.",
+      "description": "Represents a historical summary of an SEO analysis.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the analysis."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Analysis)"
-        },
-        "url": {
-          "type": "string",
-          "description": "URL of the website that was analyzed."
-        },
-        "analysisDate": {
-          "type": "string",
-          "description": "Date and time when the analysis was performed.",
-          "format": "date-time"
-        },
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "url": { "type": "string" },
+        "analysisDate": { "type": "string", "format": "date-time" },
         "mobile": {
           "type": "object",
-          "description": "Mobile analysis scores.",
           "properties": {
             "overallScore": { "type": "number" },
             "categoryScores": {
@@ -120,7 +106,6 @@
         },
         "desktop": {
           "type": "object",
-          "description": "Desktop analysis scores.",
           "properties": {
             "overallScore": { "type": "number" },
             "categoryScores": {
@@ -137,12 +122,56 @@
           }
         }
       },
-      "required": [
-        "id",
-        "userId",
-        "url",
-        "analysisDate"
-      ]
+      "required": ["id", "userId", "url", "analysisDate"]
+    },
+    "FullAnalysisReport": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FullAnalysisReport",
+      "type": "object",
+      "description": "Represents a full analysis report, including recommendations.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "url": { "type": "string" },
+        "analysisDate": { "type": "string", "format": "date-time" },
+        "mobile": { "$ref": "#/backend/entities/AnalysisResult" },
+        "desktop": { "$ref": "#/backend/entities/AnalysisResult" }
+      },
+      "required": ["id", "userId", "url", "analysisDate", "mobile", "desktop"]
+    },
+    "AnalysisResult": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AnalysisResult",
+      "type": "object",
+      "description": "Represents the full results of a single strategy (mobile/desktop) analysis.",
+      "properties": {
+        "url": { "type": "string" },
+        "strategy": { "type": "string", "enum": ["mobile", "desktop"] },
+        "overallScore": { "type": "number" },
+        "categoryScores": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "score": { "type": "number" }
+            }
+          }
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "description": { "type": "string" }
+            }
+          }
+        }
+      },
+       "required": ["url", "strategy", "overallScore", "categoryScores", "recommendations"]
     }
   },
   "auth": {
@@ -157,55 +186,43 @@
         "path": "/users/{userId}",
         "definition": {
           "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
+          "schema": { "$ref": "#/backend/entities/User" },
           "description": "Stores user data, including Google ID, email, name, and subscription ID.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
+          "params": [{ "name": "userId", "description": "The unique identifier for the user." }]
         }
       },
       {
         "path": "/subscriptions/{subscriptionId}",
         "definition": {
           "entityName": "Subscription",
-          "schema": {
-            "$ref": "#/backend/entities/Subscription"
-          },
+          "schema": { "$ref": "#/backend/entities/Subscription" },
           "description": "Stores subscription plan details, including name, price, and features.",
-          "params": [
-            {
-              "name": "subscriptionId",
-              "description": "The unique identifier for the subscription plan."
-            }
-          ]
+          "params": [{ "name": "subscriptionId", "description": "The unique identifier for the subscription plan." }]
         }
       },
       {
         "path": "/users/{userId}/analyses/{analysisId}",
         "definition": {
-          "entityName": "Analysis",
-          "schema": {
-            "$ref": "#/backend/entities/Analysis"
-          },
-          "description": "Stores SEO analysis data for each user. Path-based ownership ensures secure access control.",
+          "entityName": "AnalysisSummary",
+          "schema": { "$ref": "#/backend/entities/AnalysisSummary" },
+          "description": "Stores a lightweight summary of each analysis for a user's history.",
           "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "analysisId",
-              "description": "The unique identifier for the SEO analysis."
-            }
+            { "name": "userId", "description": "The unique identifier for the user." },
+            { "name": "analysisId", "description": "The unique identifier for the analysis summary." }
           ]
         }
+      },
+      {
+        "path": "/recent-analysis/{userId}",
+        "definition": {
+            "entityName": "FullAnalysisReport",
+            "schema": { "$ref": "#/backend/entities/FullAnalysisReport" },
+            "description": "Stores the single most recent full analysis report for a user, keyed by their user ID.",
+            "params": [
+                { "name": "userId", "description": "The unique identifier for the user." }
+            ]
+        }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data, subscriptions, and analyses are stored in separate collections with clear ownership.  The structure supports secure list operations (QAPs) through path-based ownership for user-related data. Subscriptions are stored in a root-level collection, and the user document references the relevant subscription.  This avoids unnecessary `get()` calls in security rules. Authorization Independence is achieved through path-based ownership of Analyses. User's analyses are stored under `/users/{userId}/analyses/{analysisId}`. This implicitly ties the analysis to the user without requiring additional reads in security rules to verify ownership. The subscriptionId on the user is used for defining access rules based on the subscription tier. Data clarity is enhanced through explicit naming and schema definitions for each entity."
+    ]
   }
 }

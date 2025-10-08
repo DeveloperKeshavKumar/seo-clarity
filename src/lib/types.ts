@@ -28,18 +28,29 @@ export type AnalysisState = {
   error?: string;
 };
 
-// Represents the structure of a single analysis document in Firestore
-export interface Analysis {
+// Represents the structure of a lightweight analysis summary in Firestore history
+export interface AnalysisSummary {
   id: string;
   userId: string;
   url: string;
   analysisDate: string;
   mobile: {
     overallScore: number;
-    categoryScores: CategoryScore[];
+    categoryScores: Pick<CategoryScore, 'id' | 'title' | 'score'>[];
   };
   desktop: {
     overallScore: number;
-    categoryScores: CategoryScore[];
+    categoryScores: Pick<CategoryScore, 'id' | 'title' | 'score'>[];
   };
+}
+
+
+// Represents the structure of a full analysis report document in Firestore
+export interface FullAnalysisReport {
+  id: string;
+  userId: string;
+  url: string;
+  analysisDate: string;
+  mobile: AnalysisResult;
+  desktop: AnalysisResult;
 }

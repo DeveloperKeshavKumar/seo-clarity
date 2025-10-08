@@ -47,7 +47,6 @@ function SubmitButton() {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          {/* The div wrapper is necessary to make the tooltip work when the button is disabled */}
           <div className={isDisabled ? 'inline-block' : ''}>
             {button}
           </div>
@@ -134,9 +133,10 @@ export default function UrlFormWrapper() {
   useEffect(() => {
     if (state.result && user && firestore) {
       const { mobile, desktop } = state.result;
-      const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
       
-      const analysisData = {
+      // 1. Save the lightweight summary to the history sub-collection
+      const historyRef = collection(firestore, 'users', user.uid, 'analyses');
+      const summaryData = {
           userId: user.uid,
           url: mobile.url,
           analysisDate: new Date().toISOString(),
@@ -149,19 +149,34 @@ export default function UrlFormWrapper() {
             categoryScores: desktop.categoryScores,
           },
       };
+      addDoc(historyRef, summaryData).catch(error => {
+          const permissionError = new FirestorePermissionError({
+              path: historyRef.path,
+              operation: 'create',
+              requestResourceData: summaryData,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+      });
 
-      addDoc(analysisRef, analysisData)
-        .then(() => {
-            updateUserUsage();
-        })
-        .catch(error => {
-            const permissionError = new FirestorePermissionError({
-                path: analysisRef.path,
-                operation: 'create',
-                requestResourceData: analysisData,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        });
+      // 2. Save the full report to the top-level recent-analysis collection
+      const recentAnalysisRef = doc(firestore, 'recent-analysis', user.uid);
+      const fullReportData = {
+          ...state.result,
+          userId: user.uid,
+          url: mobile.url,
+          analysisDate: new Date().toISOString(),
+      };
+      setDoc(recentAnalysisRef, fullReportData).catch(error => {
+          const permissionError = new FirestorePermissionError({
+              path: recentAnalysisRef.path,
+              operation: 'write',
+              requestResourceData: fullReportData,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+      });
+
+      // 3. Update the user's daily usage count
+      updateUserUsage();
     }
   }, [state.result, user, firestore]);
 

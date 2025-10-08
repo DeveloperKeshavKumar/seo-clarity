@@ -1,90 +1,84 @@
 /**
- * @fileoverview Firestore Security Rules for SEO Clarity application.
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user data and analyses.
- * All user-specific data is nested under the /users/{userId} path.
- * Subscriptions are publicly readable but only manageable by admins (currently emulated by allowing all writes).
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for SEO Clarity application data,
+ *              ensuring that users can only access their own data. It prioritizes secure access
+ *              control and data privacy.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles.
- * - /subscriptions/{subscriptionId}: Stores subscription plan details.
- * - /users/{userId}/analyses/{analysisId}: Stores SEO analysis data for each user.
+ * - /users/{userId}: Stores user profiles, accessible only to the user themselves.
+ * - /subscriptions/{subscriptionId}: Stores public subscription plan details, readable by all.
+ * - /users/{userId}/analyses/{analysisId}: Stores SEO analysis data, accessible only to the owning user.
  *
  * Key Security Decisions:
- * - Users can only read and write their own user documents.
- * - Users can only create, read, update, and delete their own analysis documents.
- * - Subscriptions are publicly readable to allow all users to view available plans, but in a production environment, only admins should be able to modify them.
- * - Listing all users is not permitted.
- *
- * Denormalization for Authorization:
- * - The `userId` field within each analysis document is used to enforce path-based ownership.
- *   This avoids needing to perform additional `get()` calls to verify ownership.
+ * - Strict User Ownership: All user-related data is nested under /users/{userId}, enforcing a
+ *   strong ownership model.
+ * - No User Listing: Listing all users is explicitly denied to protect user privacy.
+ * - Public Subscriptions: Subscription plans are public and readable by all users.
+ * - Denormalization: The rules assume that the userId is denormalized to allow path-based security.
+ * - Analyses Limit: This ruleset does not enforce limits on analyses or simplifications.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Grants access to user documents.
+     * @description Allows users to read and write their own user document.
      * @path /users/{userId}
-     * @allow (create) - User with UID 'user123' can create their own document at /users/user123.
-     * @allow (get, update, delete) - User with UID 'user123' can read, update, or delete their own document at /users/user123.
-     * @deny (create) - User with UID 'user456' cannot create a document at /users/user123.
-     * @deny (update, delete) - User with UID 'user456' cannot update or delete the document at /users/user123.
-     * @deny (list) - No one can list all user documents.
-     * @principle Enforces document ownership for writes, restricts listing of user documents.
+     * @allow (get, update, delete) if the user is signed in and the requested userId matches the authenticated user's ID.
+     * @allow (create) if the user is signed in and the requested userId matches the authenticated user's ID.
+     * @deny (get, update, delete) if the user is signed in and the requested userId does not match the authenticated user's ID.
+     * @deny (create) if the user is signed in and the requested userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
+      function isSignedIn() {
+        return request.auth != null;
       }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && resource.data.id == userId;
-      allow delete: if isOwner(userId) && resource.data.id == userId;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
     /**
-     * @description Grants public read access to subscription documents and allows any authenticated user to modify them.
+     * @description Allows anyone to read subscription details. Write operations are disallowed.
      * @path /subscriptions/{subscriptionId}
-     * @allow (get, list) - Any user can retrieve subscription information.
-     * @allow (create, update, delete) - Any signed-in user can modify subscription details.
-     * @deny (none) - There are no explicit deny rules for this path in the prototype.
-     * @principle Allows public read access with open writes (to simulate admin control during prototyping).
+     * @allow (get, list) any signed-in user to read subscription details.
+     * @deny (create, update, delete) no one can create, update or delete subscription details.
+     * @principle Provides public read access to subscription data while restricting write access.
      */
     match /subscriptions/{subscriptionId} {
       allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Grants access to analysis documents nested under a user.
+     * @description Allows a user to manage their own SEO analyses.
      * @path /users/{userId}/analyses/{analysisId}
-     * @allow (create) - User with UID 'user123' can create an analysis document under /users/user123/analyses/analysis001.
-     * @allow (get, update, delete) - User with UID 'user123' can read, update, or delete their own analysis document under /users/user123/analyses/analysis001.
-     * @deny (create) - User with UID 'user456' cannot create an analysis document under /users/user123/analyses/analysis001.
-     * @deny (update, delete) - User with UID 'user456' cannot update or delete the analysis document under /users/user123/analyses/analysis001.
-     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
+     * @allow (get, list, create, update, delete) if the user is signed in and the requested userId matches the authenticated user's ID.
+     * @deny (get, list, create, update, delete) if the user is signed in and the requested userId does not match the authenticated user's ID.
+     * @principle Restricts access to a user's own data tree.
      */
     match /users/{userId}/analyses/{analysisId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
-      allow delete: if isExistingOwner(userId) && resource.data.userId == userId;
-    }
+        function isSignedIn() {
+            return request.auth != null;
+        }
 
-    function isSignedIn() {
-      return request.auth != null;
+        function isOwner(userId) {
+            return isSignedIn() && request.auth.uid == userId;
+        }
+
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
     }
   }
 }

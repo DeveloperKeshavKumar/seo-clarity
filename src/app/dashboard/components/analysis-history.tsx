@@ -1,15 +1,15 @@
 'use client';
 
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { LogIn, Monitor, Smartphone } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Analysis } from '@/lib/types';
+import { AnalysisSummary } from '@/lib/types';
 import { ScoreCard } from '@/app/analyze/components/score-card';
 
 function AuthWall() {
@@ -39,7 +39,7 @@ function LoadingSkeleton() {
         <Card>
             <CardHeader>
                 <CardTitle>Analysis History</CardTitle>
-                <CardDescription>A list of your recent website analyses.</CardDescription>
+                <CardDescription>A list of your past website analyses.</CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="space-y-4">
@@ -58,10 +58,15 @@ export default function AnalysisHistory() {
 
     const analysesQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return collection(firestore, 'users', user.uid, 'analyses');
+        // Query to get the last 10 analyses, sorted by date.
+        return query(
+            collection(firestore, 'users', user.uid, 'analyses'), 
+            orderBy('analysisDate', 'desc'),
+            limit(10)
+        );
     }, [user, firestore]);
 
-    const { data: analyses, isLoading } = useCollection<Analysis>(analysesQuery);
+    const { data: analyses, isLoading } = useCollection<AnalysisSummary>(analysesQuery);
 
     if (isUserLoading) {
         return <LoadingSkeleton />;
@@ -74,24 +79,17 @@ export default function AnalysisHistory() {
     if (isLoading) {
         return <LoadingSkeleton />;
     }
-    
-    const sortedAnalyses = analyses
-        ? [...analyses]
-            .filter(a => a.analysisDate && !isNaN(new Date(a.analysisDate).getTime()))
-            .sort((a, b) => new Date(b.analysisDate).getTime() - new Date(a.analysisDate).getTime())
-        : [];
-
 
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Analysis History</CardTitle>
-                <CardDescription>A list of your recent website analyses.</CardDescription>
+                <CardDescription>A summary of your most recent analyses.</CardDescription>
             </CardHeader>
             <CardContent>
-                {sortedAnalyses.length > 0 ? (
+                {analyses && analyses.length > 0 ? (
                    <Accordion type="single" collapsible className="w-full">
-                        {sortedAnalyses.map((analysis) => (
+                        {analyses.map((analysis) => (
                              <AccordionItem value={analysis.id} key={analysis.id}>
                                 <AccordionTrigger>
                                     <div className="flex flex-col md:flex-row justify-between w-full pr-4 text-left">
@@ -103,19 +101,15 @@ export default function AnalysisHistory() {
                                 </AccordionTrigger>
                                 <AccordionContent className="space-y-6 pt-4">
                                    <div className="space-y-4">
-                                        <h4 className="flex items-center gap-2 font-semibold"><Smartphone /> Mobile Analysis</h4>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                            {analysis.mobile.categoryScores.map((category) => (
-                                                <ScoreCard key={category.id} title={category.title} score={category.score} />
-                                            ))}
-                                        </div>
-                                   </div>
-                                   <div className="space-y-4">
-                                        <h4 className="flex items-center gap-2 font-semibold"><Monitor /> Desktop Analysis</h4>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                            {analysis.desktop.categoryScores.map((category) => (
-                                                <ScoreCard key={category.id} title={category.title} score={category.score} />
-                                            ))}
+                                        <div className="flex justify-around text-center">
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Mobile Score</p>
+                                                <p className="text-4xl font-bold">{analysis.mobile.overallScore}</p>
+                                            </div>
+                                             <div>
+                                                <p className="text-sm text-muted-foreground">Desktop Score</p>
+                                                <p className="text-4xl font-bold">{analysis.desktop.overallScore}</p>
+                                            </div>
                                         </div>
                                    </div>
                                 </AccordionContent>
