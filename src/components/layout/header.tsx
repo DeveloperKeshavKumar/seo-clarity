@@ -12,6 +12,7 @@ export function Header() {
         </Link>
         <nav className="flex items-center gap-4">
           <Link href="/analyze" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">Analyze</Link>
+          <Link href="/dashboard" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">Dashboard</Link>
           <Link href="/#pricing" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">Pricing</Link>
           <AuthButton />
         </nav>
