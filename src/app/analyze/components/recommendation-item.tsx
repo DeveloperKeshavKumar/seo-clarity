@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useFirestore, useUser } from '@/firebase';
 import { useUserUsage } from '@/hooks/use-user-usage';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { doc, FieldValue, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
 interface RecommendationItemProps {
   recommendation: Recommendation;
