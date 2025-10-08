@@ -34,7 +34,7 @@ const simplifySEOExplanationsPrompt = ai.definePrompt({
 
   Original Text: {{{text}}}
 
-  Simplified Text:`, //Crucially, the prompt instructs the model to generate simplified explanations from original text.
+  Simplified Text:`,
 });
 
 const simplifySEOExplanationsFlow = ai.defineFlow(

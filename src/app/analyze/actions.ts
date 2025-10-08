@@ -16,9 +16,10 @@ export async function simplifyAction(text: string): Promise<{ simplifiedText: st
     try {
       const result = await simplifySEOExplanations({ text: validation.data });
       return { simplifiedText: result.simplifiedText };
-    } catch (e) {
+    } catch (e: any) {
       console.error('Failed to simplify text:', e);
-      return { simplifiedText: "Sorry, we couldn't simplify this explanation at the moment." };
+      // Return a structured error object.
+      return { error: e.message || "Sorry, we couldn't simplify this explanation at the moment." };
     }
 }
 

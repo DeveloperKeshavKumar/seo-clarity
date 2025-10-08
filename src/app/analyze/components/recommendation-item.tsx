@@ -21,6 +21,7 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
   const handleSimplification = () => {
     startTransition(async () => {
       setError(null);
+      setSimplifiedDescription(null);
       const result = await simplifyAction(recommendation.description);
       if ('simplifiedText' in result) {
         setSimplifiedDescription(result.simplifiedText);
@@ -49,7 +50,7 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
           
           <Button variant="outline" size="sm" onClick={handleSimplification} disabled={isPending}>
             <Sparkles className="w-4 h-4 mr-2" />
-            {isPending ? "Simplifying..." : (isSimplified ? "AI Explanation" : "Explain with AI")}
+            {isPending ? "Simplifying..." : "AI Explanation"}
           </Button>
 
           {isPending && (
