@@ -2,15 +2,37 @@
 
 import { Recommendation } from '@/lib/types';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
+import { AlertCircle, Sparkles } from 'lucide-react';
+import { useEffect, useState, useTransition } from 'react';
+import { simplifyAction } from '../actions';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface RecommendationItemProps {
   recommendation: Recommendation;
 }
 
 export default function RecommendationItem({ recommendation }: RecommendationItemProps) {
+  const [simplifiedDescription, setSimplifiedDescription] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const handleSimplification = () => {
+    startTransition(async () => {
+      const result = await simplifyAction(recommendation.description);
+      if ('simplifiedText' in result) {
+        setSimplifiedDescription(result.simplifiedText);
+      } else {
+        // Handle error case, maybe show original text
+        setSimplifiedDescription(recommendation.description);
+      }
+    });
+  };
+
   return (
-    <Accordion type="single" collapsible>
+    <Accordion type="single" collapsible onValueChange={ (value) => {
+        if(value && !simplifiedDescription){
+            handleSimplification();
+        }
+    }}>
       <AccordionItem value={recommendation.id}>
         <AccordionTrigger className="text-left hover:no-underline">
           <div className="flex items-start gap-4">
@@ -24,7 +46,14 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
               <Sparkles className="w-4 h-4 text-primary" />
               Simplified Explanation
             </h4>
-            <p>{recommendation.simplifiedDescription}</p>
+            {isPending ? (
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
+                </div>
+            ) : (
+                <p>{simplifiedDescription}</p>
+            )}
           </div>
         </AccordionContent>
       </AccordionItem>

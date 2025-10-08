@@ -5,6 +5,24 @@ import { AnalysisResult, AnalysisState, CategoryScore, Recommendation } from '@/
 import { z } from 'zod';
 
 const UrlSchema = z.string().url({ message: 'Please enter a valid URL.' });
+const TextSchema = z.string();
+
+export async function simplifyAction(text: string): Promise<{ simplifiedText: string } | { error: string }> {
+    const validation = TextSchema.safeParse(text);
+    if (!validation.success) {
+      return { error: 'Invalid text provided for simplification.' };
+    }
+  
+    try {
+      const result = await simplifySEOExplanations({ text: validation.data });
+      return { simplifiedText: result.simplifiedText };
+    } catch (e) {
+      console.error('Failed to simplify text:', e);
+      // Return the original text if simplification fails
+      return { simplifiedText: "Couldn't simplify this explanation, but here's the original: " + text };
+    }
+}
+
 
 export async function analyzeUrl(
   prevState: AnalysisState,
@@ -28,7 +46,7 @@ export async function analyzeUrl(
   const validatedUrl = validation.data;
   const apiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(
     validatedUrl
-  )}&key=${apiKey}&category=PERFORMANCE&category=ACCESSIBILITY&category=BEST_PRACTICES&category=SEO`;
+  )}&strategy=mobile&category=PERFORMANCE&category=ACCESSIBILITY&category=BEST_PRACTICES&category=SEO`;
 
   try {
     const response = await fetch(apiUrl);
@@ -53,35 +71,18 @@ export async function analyzeUrl(
 
     const audits = lighthouseResult.audits;
     const failedAudits: Recommendation[] = Object.values(audits)
-      .filter((audit: any) => audit.score !== null && audit.score < 1 && audit.details)
+      .filter((audit: any) => audit.score !== null && audit.score < 1 && audit.details && audit.details.type !== 'debugdata')
       .map((audit: any) => ({
         id: audit.id,
         title: audit.title,
         description: audit.description,
       }));
 
-    const simplifiedRecommendations = await Promise.all(
-        failedAudits.map(async (audit) => {
-            try {
-                const result = await simplifySEOExplanations({ text: audit.description });
-                return {
-                    ...audit,
-                    simplifiedDescription: result.simplifiedText,
-                };
-            } catch (e) {
-                console.error('Failed to simplify text for audit:', audit.id, e);
-                return {
-                    ...audit,
-                    simplifiedDescription: "Couldn't simplify this explanation, but here's the original: " + audit.description,
-                };
-            }
-        })
-    );
 
     const result: AnalysisResult = {
       overallScore,
       categoryScores,
-      recommendations: simplifiedRecommendations,
+      recommendations: failedAudits,
     };
 
     return { result };
