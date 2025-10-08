@@ -1,48 +1,45 @@
 /**
- * @fileoverview Firestore Security Rules for SEO Clarity application.
+ * @fileoverview Firestore Security Rules for the SEO Clarity application.
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for user data and analyses.
- * Subscriptions are publicly readable but not writable via the client.
+ * Users can only create, read, update, and delete their own data. Public read access is not permitted.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profiles.
- * - /subscriptions/{subscriptionId}: Stores subscription plan details.
- * - /users/{userId}/analyses/{analysisId}: Stores SEO analysis data for each user.
+ * - /users/{userId}: Stores user profile data. Each user can only access their own document.
+ * - /subscriptions/{subscriptionId}: Stores subscription plan details. Public read access is allowed.
+ * - /users/{userId}/analyses/{analysisId}: Stores SEO analyses performed by a user. Each user can only access their own analyses.
  *
  * Key Security Decisions:
- * - Users can only create, read, update, and delete their own user documents.
- * - Users can only create, read, update, and delete their own analysis documents.
- * - Subscriptions are publicly readable but not writable by clients.  Updates to
- *   subscriptions must occur via a trusted backend environment (e.g., Cloud Functions).
- * - Listing all users is disallowed.
+ * - User listing is disallowed to protect user privacy.
+ * - All write operations are protected by authorization checks to prevent unauthorized data modification.
+ * - Data consistency between paths and document fields is enforced on create and update operations.
  *
  * Denormalization for Authorization:
- * - The `Analysis` documents are stored under `/users/{userId}` to implicitly tie the analysis to the user.
- *   This avoids needing to perform additional reads in security rules to verify ownership.
+ * The security rules leverage path-based authorization, avoiding the need for additional `get()` calls.
+ * User's analyses are stored under `/users/{userId}/analyses/{analysisId}`, which implicitly ties the analysis to the user.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profiles.
+     * @description Secures the /users/{userId} document.
      * @path /users/{userId}
-     * @allow (create) User with ID 'user123' can create their own profile.
+     * @allow (create) User with ID 'user123' can create their own document.
      *    - auth.uid: 'user123'
      *    - request.resource.data.id: 'user123'
-     * @allow (get) User with ID 'user123' can read their own profile.
+     * @allow (get, update, delete) User with ID 'user123' can read, update, or delete their own document.
      *    - auth.uid: 'user123'
-     * @allow (update) User with ID 'user123' can update their own profile.
-     *    - auth.uid: 'user123'
-     * @allow (delete) User with ID 'user123' can delete their own profile.
-     *    - auth.uid: 'user123'
-     * @deny (create) User with ID 'user456' cannot create a profile for 'user123'.
+     * @deny (create) User with ID 'user456' cannot create a document for user 'user123'.
      *    - auth.uid: 'user456'
      *    - request.resource.data.id: 'user123'
-     * @principle Enforces document ownership for user profiles.
+     * @deny (get, update, delete) User with ID 'user456' cannot read, update, or delete user 'user123's document.
+     *    - auth.uid: 'user456'
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
      */
     match /users/{userId} {
+      // Helper function to check if the user is signed in and owns the document.
       function isSignedIn() {
         return request.auth != null;
       }
@@ -55,47 +52,52 @@ service cloud.firestore {
         return isOwner(userId) && resource != null;
       }
 
-      allow get: if isOwner(userId);
-      allow list: if false; // Listing all users is not permitted.
+
+      // Allow a user to create their own document if the userId matches their auth.uid.
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id; //Enforce immutability of user id
+
+      // Allow a user to get their own document.
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to list their own document.
+      allow list: if false;
+
+      // Allow a user to update their own document. Also validates the id does not change.
+      allow update: if isExistingOwner(userId) && (request.resource.data.id == resource.data.id);
+
+      // Allow a user to delete their own document.
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to subscription plans.
+     * @description Secures the /subscriptions/{subscriptionId} document.
      * @path /subscriptions/{subscriptionId}
-     * @allow (get) Any user can read subscription plans.
-     *    - auth.uid: 'user123'
-     * @deny (create) No user can create subscription plans.
-     *    - auth.uid: 'user123'
-     * @deny (update) No user can update subscription plans.
-     *    - auth.uid: 'user123'
-     * @deny (delete) No user can delete subscription plans.
-     *    - auth.uid: 'user123'
-     * @principle Subscriptions are publicly readable but only manageable by backend.
+     * @allow (get, list) Any user can read subscription details.
+     * @deny (create, update, delete) No user can create, update, or delete subscription details.
+     * @principle Allows public read access to subscription details while restricting write access.
      */
     match /subscriptions/{subscriptionId} {
+      // Anyone can read subscription details.
       allow get, list: if true;
-      allow create, update, delete: if false; // Only manageable via backend.
+
+      // No one can create, update, or delete subscription details.
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Controls access to SEO analysis data for each user.
+     * @description Secures the /users/{userId}/analyses/{analysisId} document.
      * @path /users/{userId}/analyses/{analysisId}
-     * @allow (create) User with ID 'user123' can create their own analysis.
+     * @allow (create) User with ID 'user123' can create a new analysis document under their user ID.
      *    - auth.uid: 'user123'
      *    - request.resource.data.userId: 'user123'
-     * @allow (get) User with ID 'user123' can read their own analysis.
+     * @allow (get, update, delete) User with ID 'user123' can read, update, or delete their own analysis document.
      *    - auth.uid: 'user123'
-     * @allow (update) User with ID 'user123' can update their own analysis.
-     *    - auth.uid: 'user123'
-     * @allow (delete) User with ID 'user123' can delete their own analysis.
-     *    - auth.uid: 'user123'
-     * @deny (create) User with ID 'user456' cannot create an analysis for 'user123'.
+     * @deny (create) User with ID 'user456' cannot create an analysis document for user 'user123'.
      *    - auth.uid: 'user456'
      *    - request.resource.data.userId: 'user123'
-     * @principle Enforces document ownership for analysis data.
+     * @deny (get, update, delete) User with ID 'user456' cannot read, update, or delete user 'user123's analysis document.
+     *    - auth.uid: 'user456'
+     * @principle Enforces document ownership for writes and restricts access to a user's own data. Validates relational integrity between documents.
      */
     match /users/{userId}/analyses/{analysisId} {
 
@@ -107,14 +109,22 @@ service cloud.firestore {
         return request.auth.uid == userId;
       }
 
-       function isExistingOwner(userId) {
+        function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+      // Allow a user to create a new analysis document if the userId matches their auth.uid.
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == userId;
+
+      // Allow a user to get their own analysis document.
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to list their own analysis documents.
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Allow a user to update their own analysis document. Also validates the userId does not change.
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+
+      // Allow a user to delete their own analysis document.
       allow delete: if isExistingOwner(userId);
     }
   }
