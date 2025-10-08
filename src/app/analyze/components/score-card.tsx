@@ -20,7 +20,7 @@ const iconMap: { [key: string]: React.ReactNode } = {
 
 export function ScoreCard({ title, score }: ScoreCardProps) {
   const chartData = [{ name: title, value: score, fill: 'hsl(var(--primary))' }];
-  const categoryId = title.toLowerCase().replace(/ /g, '-');
+  const categoryId = title.toLowerCase().replace(/\s/g, '-');
   
   return (
     <Card className="flex flex-col">
