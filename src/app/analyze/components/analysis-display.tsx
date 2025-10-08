@@ -17,7 +17,7 @@ export default function AnalysisDisplay({ result, strategy }: AnalysisDisplayPro
       <Card>
         <CardHeader className="text-center">
             <CardDescription>Analysis for</CardDescription>
-            <CardTitle className="text-2xl font-bold text-primary break-all">{result.url}</CardTitle>
+            <CardTitle className="text-xl md:text-2xl font-bold text-primary break-all">{result.url}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-center text-sm text-muted-foreground">All scores are based on a {strategy} performance analysis.</p>
