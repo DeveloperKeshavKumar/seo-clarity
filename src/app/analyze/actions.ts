@@ -12,9 +12,10 @@ export async function analyzeUrl(
 ): Promise<AnalysisState> {
   const apiKey = process.env.GOOGLE_PAGESPEED_API_KEY;
 
-  if (!apiKey) {
-    console.error('GOOGLE_PAGESPEED_API_KEY is not set.');
-    return { error: 'Server configuration error. API key is missing.' };
+  if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
+    const errorMessage = 'The Google PageSpeed API key is missing. Please add it to the .env file in your project to continue.';
+    console.error(errorMessage);
+    return { error: errorMessage };
   }
 
   const urlToAnalyze = formData.get('url') as string;
@@ -52,7 +53,7 @@ export async function analyzeUrl(
 
     const audits = lighthouseResult.audits;
     const failedAudits: Recommendation[] = Object.values(audits)
-      .filter((audit: any) => audit.score === 0 && audit.details)
+      .filter((audit: any) => audit.score !== null && audit.score < 1 && audit.details)
       .map((audit: any) => ({
         id: audit.id,
         title: audit.title,

@@ -44,7 +44,7 @@ export default function AnalysisDisplay({ result }: AnalysisDisplayProps) {
                 ))
             ) : (
                 <p className="text-center text-muted-foreground py-8">
-                    Congratulations! We couldn&apos;t find any major issues.
+                    Congratulations! We couldn&apos;t find any major issues to address.
                 </p>
             )}
         </CardContent>
