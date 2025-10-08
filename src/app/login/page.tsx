@@ -9,6 +9,7 @@ import {
   signInWithEmailAndPassword,
   getRedirectResult,
   AuthError,
+  signInWithPopup,
 } from 'firebase/auth';
 import { Loader2, LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -46,28 +47,16 @@ export default function LoginPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const [isAuthLoading, setIsAuthLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<AuthError | null>(null);
 
-  // Handle redirect from Google
   useEffect(() => {
-    if (!auth) return;
-    setIsAuthLoading(true);
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result) {
-          // User is signed in.
-          router.replace('/analyze');
-        }
-      })
-      .catch((error) => {
-        console.error('Login page redirect error:', error);
-        setAuthError(error);
-      })
-      .finally(() => {
-        setIsAuthLoading(false);
-      });
-  }, [auth, router]);
+    // When the user is loaded, stop showing the loader.
+    // If a user is logged in, they will be redirected.
+    if (!isUserLoading) {
+      setIsLoading(false);
+    }
+  }, [isUserLoading]);
 
   // If user is already logged in, redirect them.
   useEffect(() => {
@@ -76,13 +65,36 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
+  // Handle the redirect result from Google.
+  useEffect(() => {
+    if (!auth) return;
+
+    // This checks for a redirect result.
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result) {
+          // A user was signed in. The useEffect above will handle the redirect.
+          setIsLoading(false);
+        } else {
+          // No user signed in via redirect, no problem.
+          setIsLoading(false);
+        }
+      })
+      .catch((error) => {
+        console.error('Login page redirect error:', error);
+        setAuthError(error);
+        setIsLoading(false);
+      });
+  }, [auth]);
+
   const handleGoogleSignIn = () => {
     if (!auth) return;
     setAuthError(null);
+    setIsLoading(true);
     const provider = new GoogleAuthProvider();
     signInWithRedirect(auth, provider);
   };
-
+  
   const handleEmailAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!auth) return;
@@ -90,32 +102,44 @@ export default function LoginPage() {
     const formData = new FormData(event.currentTarget);
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
-    const isSignUp = (event.nativeEvent as any).submitter.name === 'signup';
 
     setAuthError(null);
-    setIsAuthLoading(true);
+    setIsLoading(true);
 
     try {
-      if (isSignUp) {
-        await createUserWithEmailAndPassword(auth, email, password);
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
-      // The useEffect for user state will handle the redirect
+      await signInWithEmailAndPassword(auth, email, password);
+      // The useEffect for user state will handle the redirect to /analyze
     } catch (error) {
-      setAuthError(error as AuthError);
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Failed',
-        description: (error as AuthError).message,
-      });
+        const authError = error as AuthError;
+        if (authError.code === 'auth/user-not-found') {
+            // If user does not exist, create a new account
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                 // The useEffect for user state will handle the redirect to /analyze
+            } catch (createError) {
+                setAuthError(createError as AuthError);
+                toast({
+                    variant: 'destructive',
+                    title: 'Account Creation Failed',
+                    description: (createError as AuthError).message,
+                });
+            }
+        } else {
+            // Handle other sign-in errors (e.g., wrong password)
+            setAuthError(authError);
+            toast({
+                variant: 'destructive',
+                title: 'Authentication Failed',
+                description: authError.message,
+            });
+        }
     } finally {
-      setIsAuthLoading(false);
+        setIsLoading(false);
     }
-  };
+};
 
   // While loading user state or handling redirect, show a loader.
-  if (isUserLoading || isAuthLoading) {
+  if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center space-y-4">
@@ -131,22 +155,16 @@ export default function LoginPage() {
     <div className="flex min-h-screen w-full items-center justify-center bg-muted/40 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Welcome Back</CardTitle>
-          <CardDescription>Sign in to access your SEO dashboard.</CardDescription>
+          <CardTitle className="text-2xl">Welcome</CardTitle>
+          <CardDescription>Sign in or create an account to continue.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="google">
+          <Tabs defaultValue="email">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="google">Google</TabsTrigger>
               <TabsTrigger value="email">Email</TabsTrigger>
+              <TabsTrigger value="google">Google</TabsTrigger>
             </TabsList>
-            <TabsContent value="google" className="py-4">
-              <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-                <GoogleIcon className="mr-2 h-5 w-5" />
-                Sign in with Google
-              </Button>
-            </TabsContent>
-            <TabsContent value="email">
+            <TabsContent value="email" className="py-4">
               <form onSubmit={handleEmailAuth} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
@@ -162,16 +180,17 @@ export default function LoginPage() {
                         <AlertDescription>{authError.message}</AlertDescription>
                     </Alert>
                 )}
-                <div className="flex flex-col space-y-2 md:flex-row md:space-y-0 md:space-x-2">
-                  <Button type="submit" name="login" className="w-full">
-                    <LogIn className="mr-2 h-4 w-4" />
-                    Sign In
-                  </Button>
-                  <Button type="submit" name="signup" variant="secondary" className="w-full">
-                    Create Account
-                  </Button>
-                </div>
+                <Button type="submit" name="submit" className="w-full">
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Continue with Email
+                </Button>
               </form>
+            </TabsContent>
+            <TabsContent value="google" className="py-4">
+              <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
+                <GoogleIcon className="mr-2 h-5 w-5" />
+                Sign in with Google
+              </Button>
             </TabsContent>
           </Tabs>
         </CardContent>
