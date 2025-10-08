@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 48 48" {...props}>
@@ -47,6 +48,7 @@ export default function LoginPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState<AuthError | null>(null);
+  const [isNewUser, setIsNewUser] = useState(false);
 
   useEffect(() => {
     // If the user is loaded and exists, redirect them.
@@ -57,25 +59,28 @@ export default function LoginPage() {
 
   // Handle the redirect result from Google.
   useEffect(() => {
-    if (!auth) return;
+    if (!auth || isUserLoading || user) return;
 
-    // This checks for a redirect result.
+    setIsLoading(true);
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
-          // A user was signed in. The useEffect above will handle the redirect.
-          setIsLoading(false);
-        } else {
-          // No user signed in via redirect, no problem.
-          setIsLoading(false);
+          // User is signed in. The useEffect above will handle redirection.
         }
+        // No result means the user just navigated to the login page.
+        setIsLoading(false);
       })
       .catch((error) => {
         console.error('Login page redirect error:', error);
         setAuthError(error);
         setIsLoading(false);
+        toast({
+          variant: 'destructive',
+          title: 'Authentication Failed',
+          description: error.message,
+        });
       });
-  }, [auth]);
+  }, [auth, isUserLoading, user, toast]);
 
   const handleGoogleSignIn = () => {
     if (!auth) return;
@@ -97,32 +102,20 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      if (isNewUser) {
+        await createUserWithEmailAndPassword(auth, email, password);
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
       // The useEffect for user state will handle the redirect to /analyze
     } catch (error) {
         const authError = error as AuthError;
-        if (authError.code === 'auth/user-not-found') {
-            // If user does not exist, create a new account
-            try {
-                await createUserWithEmailAndPassword(auth, email, password);
-                 // The useEffect for user state will handle the redirect to /analyze
-            } catch (createError) {
-                setAuthError(createError as AuthError);
-                toast({
-                    variant: 'destructive',
-                    title: 'Account Creation Failed',
-                    description: (createError as AuthError).message,
-                });
-            }
-        } else {
-            // Handle other sign-in errors (e.g., wrong password)
-            setAuthError(authError);
-            toast({
-                variant: 'destructive',
-                title: 'Authentication Failed',
-                description: authError.message,
-            });
-        }
+        setAuthError(authError);
+        toast({
+            variant: 'destructive',
+            title: isNewUser ? 'Account Creation Failed' : 'Authentication Failed',
+            description: authError.message,
+        });
     } finally {
         setIsLoading(false);
     }
@@ -145,12 +138,12 @@ export default function LoginPage() {
     <div className="flex min-h-screen w-full items-center justify-center bg-muted/40 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Sign In</CardTitle>
-          <CardDescription>to access your account</CardDescription>
+          <CardTitle className="text-2xl">Welcome User</CardTitle>
+          <CardDescription>Sign in to access your account</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-                <GoogleIcon className="mr-2 h-5 w-5" />
+            <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <GoogleIcon className="mr-2 h-5 w-5" />}
                 Sign in with Google
             </Button>
 
@@ -159,31 +152,35 @@ export default function LoginPage() {
                     <span className="w-full border-t" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
+                    <span className="bg-card px-2 text-muted-foreground">
                         OR
                     </span>
                 </div>
             </div>
 
             <form onSubmit={handleEmailAuth} className="space-y-4">
-            <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" name="email" type="email" placeholder="m@example.com" required />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input id="password" name="password" type="password" required />
-            </div>
-            {authError && (
-                <Alert variant="destructive" className="mt-4">
-                    <AlertTitle>Login Failed</AlertTitle>
-                    <AlertDescription>{authError.message}</AlertDescription>
-                </Alert>
-            )}
-            <Button type="submit" name="submit" className="w-full">
-                <LogIn className="mr-2 h-4 w-4" />
-                Sign In
-            </Button>
+              <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" name="email" type="email" placeholder="m@example.com" required disabled={isLoading} />
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input id="password" name="password" type="password" required disabled={isLoading} />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox id="isNewUser" checked={isNewUser} onCheckedChange={(checked) => setIsNewUser(checked as boolean)} disabled={isLoading}/>
+                <Label htmlFor="isNewUser" className="text-sm font-normal text-muted-foreground">I am a new user</Label>
+              </div>
+              {authError && (
+                  <Alert variant="destructive" className="mt-4">
+                      <AlertTitle>Authentication Failed</AlertTitle>
+                      <AlertDescription>{authError.message}</AlertDescription>
+                  </Alert>
+              )}
+              <Button type="submit" name="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
+                  Sign In
+              </Button>
             </form>
         </CardContent>
       </Card>
