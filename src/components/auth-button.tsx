@@ -7,23 +7,27 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { LogIn, LogOut } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export function AuthButton() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  const router = useRouter();
 
   const handleGoogleSignIn = () => {
     if (auth) {
       const provider = new GoogleAuthProvider();
-      // The sign-in process will be handled by the onAuthStateChanged listener
-      // in the useUser hook after the redirect.
+      // Start the sign-in process
       signInWithRedirect(auth, provider);
     }
   };
 
   const handleSignOut = () => {
     if (auth) {
-      signOut(auth);
+      signOut(auth).then(() => {
+        // Optional: redirect to home or a logged-out page
+        router.push('/');
+      });
     }
   };
 

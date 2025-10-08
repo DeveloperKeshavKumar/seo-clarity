@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
 import { analyzeUrl } from '../actions';
 import { Button } from '@/components/ui/button';
@@ -8,12 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2, Search, Smartphone, Monitor, LogIn } from 'lucide-react';
 import AnalysisDisplay from './analysis-display';
-import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardTitle, CardHeader } from '@/components/ui/card';
 import { AnalysisState, Strategy } from '@/lib/types';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useAuth, useUser } from '@/firebase';
-import { GoogleAuthProvider, signInWithRedirect } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithRedirect, getRedirectResult } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const initialState: AnalysisState = {};
@@ -49,9 +49,11 @@ function AuthWall() {
 
     return (
         <Card>
-            <CardContent className="p-6 flex flex-col items-center justify-center text-center gap-4">
+            <CardHeader className="items-center text-center">
                 <CardTitle>Authentication Required</CardTitle>
                 <CardDescription>Please log in to analyze your website and get SEO recommendations.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex justify-center">
                 <Button onClick={handleGoogleSignIn}>
                     <LogIn className="mr-2 h-4 w-4" />
                     Login with Google
@@ -80,6 +82,21 @@ export default function UrlFormWrapper() {
   const [state, formAction] = useActionState(analyzeUrl, initialState);
   const [strategy, setStrategy] = useState<Strategy>('mobile');
   const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  
+  useEffect(() => {
+    if (auth) {
+      getRedirectResult(auth)
+        .then((result) => {
+          // This will be null if no redirect just happened.
+          // If it's not null, the user has just signed in.
+          // The useUser hook will handle the state update.
+        })
+        .catch((error) => {
+          console.error("Error getting redirect result:", error);
+        });
+    }
+  }, [auth]);
 
   const resultForStrategy = state.result ? state.result[strategy] : null;
 

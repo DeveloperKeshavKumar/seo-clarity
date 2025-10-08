@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Auth, User, onAuthStateChanged } from 'firebase/auth';
+import { Auth, User, onAuthStateChanged, getRedirectResult } from 'firebase/auth';
 import { useAuth } from '@/firebase';
+import { useRouter } from 'next/navigation';
 
 export interface UserHookResult {
     user: User | null;
@@ -11,6 +12,7 @@ export interface UserHookResult {
 
 export const useUser = (): UserHookResult => {
     const auth = useAuth();
+    const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
     const [isUserLoading, setIsUserLoading] = useState(true);
     const [userError, setUserError] = useState<Error | null>(null);
@@ -18,7 +20,7 @@ export const useUser = (): UserHookResult => {
     useEffect(() => {
         if (!auth) {
             setIsUserLoading(false);
-            setUserError(new Error("Auth service not available."));
+            // We don't set an error here because auth might not be available on first render
             return;
         }
 
@@ -27,6 +29,10 @@ export const useUser = (): UserHookResult => {
             (firebaseUser) => {
                 setUser(firebaseUser);
                 setIsUserLoading(false);
+                // If user logs in, and they are on the login page, redirect them.
+                if (firebaseUser && window.location.pathname === '/login') {
+                    router.replace('/analyze');
+                }
             },
             (error) => {
                 console.error("useUser: onAuthStateChanged error:", error);
@@ -35,8 +41,16 @@ export const useUser = (): UserHookResult => {
             }
         );
 
+        // Also check for redirect result, which is necessary after a redirect sign-in.
+        getRedirectResult(auth).catch((error) => {
+            console.error("useUser: getRedirectResult error:", error);
+            setUserError(error);
+            setIsUserLoading(false);
+        });
+
+
         return () => unsubscribe();
-    }, [auth]);
+    }, [auth, router]);
 
     return { user, isUserLoading, userError };
 };
