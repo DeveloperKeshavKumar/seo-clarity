@@ -37,20 +37,20 @@ const pricingTiers = [
         highlight: false,
     },
     {
+        name: 'Basic',
+        price: '$10',
+        description: 'For individuals who need a bit more power.',
+        features: ['25 Analyses per day', '25 AI Explanations per day'],
+        tierId: 'basic',
+        highlight: false,
+    },
+    {
         name: 'Pro',
         price: '$25',
         description: 'For professionals and small businesses who need more.',
         features: ['100 Analyses per day', 'Unlimited AI Explanations'],
         tierId: 'pro',
         highlight: true,
-    },
-    {
-        name: 'Enterprise',
-        price: 'Contact Us',
-        description: 'For large teams with custom needs and integrations.',
-        features: ['Unlimited Analyses', 'Unlimited AI Explanations', 'Dedicated Support'],
-        tierId: 'enterprise',
-        highlight: false,
     },
 ];
 
@@ -120,14 +120,14 @@ export default function Home() {
             <h2 className="text-3xl md:text-4xl font-bold font-headline">Choose Your Plan</h2>
             <p className="text-lg text-muted-foreground mt-2">Simple pricing for businesses of all sizes.</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {pricingTiers.map((tier) => (
-              <Card key={tier.name} className={cn('flex flex-col', { 'border-primary ring-2 ring-primary': tier.highlight })}>
-                <CardHeader>
+              <Card key={tier.name} className={cn('flex flex-col rounded-lg shadow-lg', { 'border-2 border-primary': tier.highlight })}>
+                <CardHeader className={cn({'bg-primary text-primary-foreground rounded-t-lg': tier.highlight})}>
                   <CardTitle className="text-2xl font-bold">{tier.name}</CardTitle>
-                  <CardDescription>{tier.description}</CardDescription>
+                  <CardDescription className={cn({'text-primary-foreground/90': tier.highlight})}>{tier.description}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex-grow space-y-6">
+                <CardContent className="flex-grow space-y-6 pt-6">
                   <div className="text-4xl font-bold">
                     {tier.price}
                     {tier.price !== 'Contact Us' && <span className="text-sm font-normal text-muted-foreground">/month</span>}
@@ -151,6 +151,36 @@ export default function Home() {
               </Card>
             ))}
           </div>
+
+          <Card className="mt-12 max-w-5xl mx-auto overflow-hidden shadow-lg">
+            <div className="md:flex">
+                <div className="md:w-1/2 p-8">
+                    <h3 className="text-2xl font-bold">Enterprise Plan</h3>
+                    <p className="text-muted-foreground mt-2">For large teams with custom needs and integrations.</p>
+                    <ul className="space-y-3 mt-6">
+                        <li className="flex items-center gap-2">
+                            <CheckCircle2 className="w-5 h-5 text-primary" />
+                            <span>Unlimited Analyses</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                            <CheckCircle2 className="w-5 h-5 text-primary" />
+                            <span>Unlimited AI Explanations</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                            <CheckCircle2 className="w-5 h-5 text-primary" />
+                            <span>Dedicated Support & SLA</span>
+                        </li>
+                    </ul>
+                </div>
+                <div className="md:w-1/2 bg-muted/50 p-8 flex items-center justify-center">
+                     <Button asChild size="lg" variant="default">
+                        <Link href={getHref('enterprise')}>
+                          {getCtaText('enterprise')}
+                        </Link>
+                    </Button>
+                </div>
+            </div>
+          </Card>
         </div>
       </section>
 
