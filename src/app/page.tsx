@@ -7,6 +7,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useUserUsage } from '@/hooks/use-user-usage';
+import { useUser } from '@/firebase';
 
 const features = [
   {
@@ -91,6 +92,7 @@ const enterpriseTier = {
 
 export default function Home() {
   const heroImage = PlaceHolderImages.find((img) => img.id === 'hero');
+  const { user } = useUser();
   const { tier, isUsageLoading } = useUserUsage();
 
   return (
@@ -154,8 +156,8 @@ export default function Home() {
           </div>
           <div className="grid gap-8 md:grid-cols-3 max-w-5xl mx-auto">
             {pricingTiers.map((tierOption) => {
-                const isCurrentTier = tierOption.id === tier;
-                const ctaText = isCurrentTier ? 'Your Current Plan' : (tier ? 'Upgrade' : tierOption.cta);
+                const isCurrentTier = user && tierOption.id === tier;
+                const ctaText = isCurrentTier ? 'Your Current Plan' : (user && tierOption.id !== tier ? 'Upgrade' : tierOption.cta);
 
                 return (
                     <Card key={tierOption.name} className={`flex flex-col ${tierOption.featured || isCurrentTier ? 'border-primary shadow-lg' : ''}`}>
