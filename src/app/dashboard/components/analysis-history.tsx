@@ -1,15 +1,16 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { LogIn } from 'lucide-react';
+import { LogIn, Monitor, Smartphone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Analysis } from '@/lib/types';
+import { ScoreCard } from '@/app/analyze/components/score-card';
 
 function AuthWall() {
     const router = useRouter();
@@ -42,9 +43,9 @@ function LoadingSkeleton() {
             </CardHeader>
             <CardContent>
                 <div className="space-y-4">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
                 </div>
             </CardContent>
         </Card>
@@ -60,7 +61,7 @@ export default function AnalysisHistory() {
         return collection(firestore, 'users', user.uid, 'analyses');
     }, [user, firestore]);
 
-    const { data: analyses, isLoading } = useCollection<{ url: string; analysisDate: string }>(analysesQuery);
+    const { data: analyses, isLoading } = useCollection<Analysis>(analysesQuery);
 
     if (isUserLoading) {
         return <LoadingSkeleton />;
@@ -73,7 +74,7 @@ export default function AnalysisHistory() {
     if (isLoading) {
         return <LoadingSkeleton />;
     }
-
+    
     const sortedAnalyses = analyses
         ? [...analyses]
             .filter(a => a.analysisDate && !isNaN(new Date(a.analysisDate).getTime()))
@@ -89,22 +90,38 @@ export default function AnalysisHistory() {
             </CardHeader>
             <CardContent>
                 {sortedAnalyses.length > 0 ? (
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Website URL</TableHead>
-                                <TableHead className="text-right">Date Analyzed</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {sortedAnalyses.map((analysis) => (
-                                <TableRow key={analysis.id}>
-                                    <TableCell className="font-medium break-all">{analysis.url}</TableCell>
-                                    <TableCell className="text-right">{format(new Date(analysis.analysisDate), "MMM d, yyyy 'at' h:mm a")}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                   <Accordion type="single" collapsible className="w-full">
+                        {sortedAnalyses.map((analysis) => (
+                             <AccordionItem value={analysis.id} key={analysis.id}>
+                                <AccordionTrigger>
+                                    <div className="flex flex-col md:flex-row justify-between w-full pr-4 text-left">
+                                        <span className="font-medium break-all">{analysis.url}</span>
+                                        <span className="text-sm text-muted-foreground mt-1 md:mt-0">
+                                            {format(new Date(analysis.analysisDate), "MMM d, yyyy 'at' h:mm a")}
+                                        </span>
+                                    </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="space-y-6 pt-4">
+                                   <div className="space-y-4">
+                                        <h4 className="flex items-center gap-2 font-semibold"><Smartphone /> Mobile Analysis</h4>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                            {analysis.mobile.categoryScores.map((category) => (
+                                                <ScoreCard key={category.id} title={category.title} score={category.score} />
+                                            ))}
+                                        </div>
+                                   </div>
+                                   <div className="space-y-4">
+                                        <h4 className="flex items-center gap-2 font-semibold"><Monitor /> Desktop Analysis</h4>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                            {analysis.desktop.categoryScores.map((category) => (
+                                                <ScoreCard key={category.id} title={category.title} score={category.score} />
+                                            ))}
+                                        </div>
+                                   </div>
+                                </AccordionContent>
+                             </AccordionItem>
+                        ))}
+                   </Accordion>
                 ) : (
                     <div className="text-center py-12">
                         <p className="text-muted-foreground">You haven&apos;t analyzed any websites yet.</p>

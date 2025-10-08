@@ -27,3 +27,19 @@ export type AnalysisState = {
   };
   error?: string;
 };
+
+// Represents the structure of a single analysis document in Firestore
+export interface Analysis {
+  id: string;
+  userId: string;
+  url: string;
+  analysisDate: string;
+  mobile: {
+    overallScore: number;
+    categoryScores: CategoryScore[];
+  };
+  desktop: {
+    overallScore: number;
+    categoryScores: CategoryScore[];
+  };
+}
