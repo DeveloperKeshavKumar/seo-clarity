@@ -1,4 +1,3 @@
-
 'use server';
 
 import { simplifySEOExplanations } from '@/ai/flows/simplify-seo-explanations';
@@ -19,7 +18,6 @@ export async function simplifyAction(text: string): Promise<{ simplifiedText: st
       return { simplifiedText: result.simplifiedText };
     } catch (e) {
       console.error('Failed to simplify text:', e);
-      // Return a friendly error if simplification fails
       return { simplifiedText: "Sorry, we couldn't simplify this explanation at the moment." };
     }
 }
@@ -33,7 +31,6 @@ export async function analyzeUrl(
 
   if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
     const errorMessage = 'The Google PageSpeed API key is missing. Please add it to the .env file in your project to continue.';
-    console.error(errorMessage);
     return { error: errorMessage };
   }
 
@@ -67,7 +64,6 @@ export async function analyzeUrl(
     const lighthouseResult = data.lighthouseResult;
 
     if (!lighthouseResult) {
-        console.error('Lighthouse result is missing from API response:', data);
         return { error: 'Analysis failed: The API response did not contain a valid Lighthouse result.' };
     }
 
@@ -83,7 +79,7 @@ export async function analyzeUrl(
 
     const audits = lighthouseResult.audits;
     const failedAudits: Recommendation[] = Object.values(audits)
-      .filter((audit: any) => audit.score !== null && audit.score < 1 && audit.details && audit.details.type !== 'debugdata')
+      .filter((audit: any) => audit.score !== null && audit.score < 1 && audit.details && audit.details.type !== 'debugdata' && audit.id !== 'valid-source-maps' && audit.id !== 'uses-long-cache-ttl')
       .map((audit: any) => ({
         id: audit.id,
         title: audit.title,

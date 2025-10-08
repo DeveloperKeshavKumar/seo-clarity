@@ -8,7 +8,6 @@ export interface Recommendation {
   id: string;
   title: string;
   description: string;
-  simplifiedDescription?: string;
 }
 
 export interface AnalysisResult {
@@ -20,5 +19,4 @@ export interface AnalysisResult {
 export type AnalysisState = {
   result?: AnalysisResult;
   error?: string;
-  inProgress?: boolean;
 };
