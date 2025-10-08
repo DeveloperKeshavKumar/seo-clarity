@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -158,6 +159,7 @@ export default function Home() {
             {pricingTiers.map((tierOption) => {
                 const isCurrentTier = user && tierOption.id === tier;
                 const ctaText = isCurrentTier ? 'Your Current Plan' : (user && tierOption.id !== tier ? 'Upgrade' : tierOption.cta);
+                const href = user ? tierOption.href : '/login';
 
                 return (
                     <Card key={tierOption.name} className={`flex flex-col ${tierOption.featured || isCurrentTier ? 'border-primary shadow-lg' : ''}`}>
@@ -180,7 +182,7 @@ export default function Home() {
                         </ul>
                         <div className="mt-auto">
                             <Button asChild className="w-full" variant={tierOption.featured || isCurrentTier ? 'default' : 'outline'} disabled={isCurrentTier}>
-                                <Link href={tierOption.href}>{ctaText}</Link>
+                                <Link href={href}>{ctaText}</Link>
                             </Button>
                         </div>
                         </CardContent>
