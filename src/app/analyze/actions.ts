@@ -46,7 +46,7 @@ export async function analyzeUrl(
   const validatedUrl = validation.data;
   const apiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(
     validatedUrl
-  )}&strategy=mobile&category=PERFORMANCE&category=ACCESSIBILITY&category=BEST_PRACTICES&category=SEO`;
+  )}&strategy=mobile&category=PERFORMANCE&category=ACCESSIBILITY&category=BEST_PRACTICES&category=SEO&key=${apiKey}`;
 
   try {
     const response = await fetch(apiUrl);
@@ -55,7 +55,7 @@ export async function analyzeUrl(
       console.error('PageSpeed API Error:', errorData);
 
       if (response.status === 429) {
-        return { error: "The daily limit for the PageSpeed API has been reached. Please try again later or use a different API key." };
+        return { error: "The daily limit for the PageSpeed API has been reached. This might be due to a shared project quota. Please try again later or use a different API key." };
       }
 
       return { error: `Failed to analyze URL. Status: ${response.status}. ${errorData.error.message}` };
