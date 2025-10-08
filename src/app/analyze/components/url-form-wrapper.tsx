@@ -15,7 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
-import { collection, addDoc, serverTimestamp, doc, setDoc, updateDoc, increment } from 'firebase/firestore';
+import { collection, addDoc, doc, setDoc, updateDoc, increment } from 'firebase/firestore';
 import { useUserUsage } from '@/hooks/use-user-usage';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -47,19 +47,21 @@ function SubmitButton() {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
+          {/* The div wrapper is necessary to make the tooltip work when the button is disabled */}
           <div className={isDisabled ? 'inline-block' : ''}>
             {button}
           </div>
         </TooltipTrigger>
         {limitReached.analyses && (
           <TooltipContent>
-            <p>You've reached your daily limit of {usage.limit.analyses} analysis.</p>
+            <p>You&apos;ve reached your daily limit of {usage.limit.analyses} analysis.</p>
           </TooltipContent>
         )}
       </Tooltip>
     </TooltipProvider>
   );
 }
+
 
 function AuthWall() {
     const router = useRouter();
@@ -103,7 +105,7 @@ export default function UrlFormWrapper() {
   const [strategy, setStrategy] = useState<Strategy>('mobile');
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const { usage, limitReached, isUsageLoading } = useUserUsage();
+  const { usage, isUsageLoading } = useUserUsage();
   
   const resultForStrategy = state.result ? state.result[strategy] : null;
 
@@ -131,18 +133,13 @@ export default function UrlFormWrapper() {
 
   useEffect(() => {
     if (state.result && user && firestore) {
-      if (limitReached.analyses) {
-        // This check is a safeguard, but the button should already be disabled.
-        // The server-side check is the source of truth.
-        return;
-      }
       const { mobile, desktop } = state.result;
       const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
       
       const analysisData = {
           userId: user.uid,
           url: mobile.url,
-          analysisDate: serverTimestamp(),
+          analysisDate: new Date().toISOString(),
           mobile: {
             overallScore: mobile.overallScore,
             categoryScores: mobile.categoryScores,

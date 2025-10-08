@@ -48,17 +48,13 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
 
 
   const handleSimplification = () => {
+    setError(null);
     if (!user) {
       setError("You must be logged in to use this feature.");
       return;
     }
-    if (limitReached.simplifications) {
-        setError("You have reached your daily limit for AI explanations.");
-        return;
-    }
+    
     startTransition(async () => {
-      setError(null);
-      setSimplifiedDescription(null);
       const result = await simplifyAction({ simplifiedText: '' }, recommendation.description);
       if ('simplifiedText' in result) {
         setSimplifiedDescription(result.simplifiedText);
@@ -113,6 +109,11 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
                 {limitReached.simplifications && (
                     <TooltipContent>
                         <p>You&apos;ve reached your daily limit of {usage.limit.simplifications} AI explanation{usage.limit.simplifications > 1 ? 's' : ''}.</p>
+                    </TooltipContent>
+                )}
+                 {!user && (
+                    <TooltipContent>
+                        <p>Please log in to use the AI Explanation feature.</p>
                     </TooltipContent>
                 )}
             </Tooltip>
