@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart3, ListChecks, Sparkles } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { BarChart3, ListChecks, Sparkles, Check } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -22,6 +22,54 @@ const features = [
     description: 'Get a clear to-do list to improve your score, boost your visibility, and rank higher.',
   },
 ];
+
+const pricingTiers = [
+    {
+        name: 'Basic',
+        price: '$19',
+        priceSuffix: '/mo',
+        description: 'For individuals and small teams just getting started.',
+        features: [
+            '10 Analyses per day',
+            'Basic SEO Metrics',
+            'AI Explanations',
+            'Email Support',
+        ],
+        cta: 'Get Started',
+        href: '/analyze',
+    },
+    {
+        name: 'Pro',
+        price: '$49',
+        priceSuffix: '/mo',
+        description: 'For growing businesses that need more power and insights.',
+        features: [
+            '100 Analyses per day',
+            'Advanced SEO Metrics',
+            'AI Explanations',
+            'Priority Email Support',
+            'Historical Data',
+        ],
+        cta: 'Upgrade to Pro',
+        href: '/analyze',
+        featured: true,
+    },
+    {
+        name: 'Enterprise',
+        price: 'Contact Us',
+        description: 'For large organizations with custom needs.',
+        features: [
+            'Unlimited Analyses',
+            'All Pro Features',
+            'Dedicated Account Manager',
+            'Custom Integrations',
+            'API Access',
+        ],
+        cta: 'Contact Sales',
+        href: '#',
+    },
+];
+
 
 export default function Home() {
   const heroImage = PlaceHolderImages.find((img) => img.id === 'hero');
@@ -57,7 +105,7 @@ export default function Home() {
         )}
       </section>
 
-      <section className="w-full py-16 md:py-24 lg:py-32">
+      <section id="features" className="w-full py-16 md:py-24 lg:py-32">
         <div className="container mx-auto px-4 md:px-6">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold font-headline">How It Works</h2>
@@ -78,6 +126,45 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <section id="pricing" className="w-full py-16 md:py-24 lg:py-32 bg-background">
+        <div className="container mx-auto px-4 md:px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold font-headline">Pricing Plans</h2>
+            <p className="mt-2 text-muted-foreground">Choose the plan that's right for you.</p>
+          </div>
+          <div className="grid gap-8 md:grid-cols-3 max-w-5xl mx-auto">
+            {pricingTiers.map((tier) => (
+              <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-lg' : ''}`}>
+                <CardHeader className="p-6">
+                  <h3 className="text-2xl font-bold">{tier.name}</h3>
+                  <p className="text-muted-foreground">{tier.description}</p>
+                  <div className="mt-4">
+                    <span className="text-4xl font-bold">{tier.price}</span>
+                    {tier.priceSuffix && <span className="text-muted-foreground">{tier.priceSuffix}</span>}
+                  </div>
+                </CardHeader>
+                <CardContent className="flex-1 flex flex-col p-6 pt-0">
+                  <ul className="space-y-4 mb-8">
+                    {tier.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-3">
+                        <Check className="h-5 w-5 text-primary" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-auto">
+                    <Button asChild className="w-full" variant={tier.featured ? 'default' : 'outline'}>
+                      <Link href={tier.href}>{tier.cta}</Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Layers3 } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from '../ui/button';
+import { AuthButton } from '../auth-button';
 
 export function Header() {
   return (
@@ -10,10 +10,10 @@ export function Header() {
           <Layers3 className="w-6 h-6 text-primary" />
           <span className="text-xl font-bold text-foreground">SEO Clarity</span>
         </Link>
-        <nav>
-          <Button asChild variant="ghost">
-            <Link href="/analyze">Analyze</Link>
-          </Button>
+        <nav className="flex items-center gap-4">
+          <Link href="/analyze" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">Analyze</Link>
+          <Link href="/#pricing" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">Pricing</Link>
+          <AuthButton />
         </nav>
       </div>
     </header>
