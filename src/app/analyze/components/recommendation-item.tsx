@@ -1,6 +1,6 @@
 'use client';
 
-import { Recommendation, Strategy } from '@/lib/types';
+import { Recommendation, Strategy, FullAnalysisReport } from '@/lib/types';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { AlertCircle, Loader2, Sparkles } from 'lucide-react';
 import { useState, useTransition, useEffect } from 'react';
@@ -54,26 +54,27 @@ export default function RecommendationItem({ recommendation, strategy }: Recomme
         errorEmitter.emit('permission-error', permissionError);
     });
 
-    // 2. Persist the simplification to the recent-analysis document
+    // 2. Persist the simplification by fetching, updating, and setting the entire document.
     try {
         const analysisDoc = await getDoc(recentAnalysisRef);
         if (analysisDoc.exists()) {
-            const analysisData = analysisDoc.data();
+            const analysisData = analysisDoc.data() as FullAnalysisReport;
             const strategyData = analysisData[strategy];
             
             if (strategyData && strategyData.recommendations) {
                 const recommendationIndex = strategyData.recommendations.findIndex((r: Recommendation) => r.id === recommendation.id);
                 
                 if (recommendationIndex !== -1) {
-                    // Use dot notation to update a specific field in an array element
-                    const updatePath = `${strategy}.recommendations.${recommendationIndex}.simplifiedDescription`;
-                    const persistPayload = { [updatePath]: newSimplification };
+                    // Create a mutable copy
+                    const newAnalysisData = { ...analysisData };
+                    newAnalysisData[strategy].recommendations[recommendationIndex].simplifiedDescription = newSimplification;
 
-                    updateDoc(recentAnalysisRef, persistPayload).catch(error => {
+                    // Set the entire document with the updated data
+                    setDoc(recentAnalysisRef, newAnalysisData).catch(error => {
                         const permissionError = new FirestorePermissionError({
                             path: recentAnalysisRef.path,
-                            operation: 'update',
-                            requestResourceData: persistPayload,
+                            operation: 'write', // Using setDoc which is a 'write' operation
+                            requestResourceData: newAnalysisData,
                         });
                         errorEmitter.emit('permission-error', permissionError);
                     });
