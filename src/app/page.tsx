@@ -8,6 +8,9 @@ import { useUser } from '@/firebase';
 import { useUserUsage } from '@/hooks/use-user-usage';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 const features = [
   {
@@ -30,7 +33,7 @@ const features = [
 const pricingTiers = [
     {
         name: 'Free',
-        price: '$0',
+        price: { usd: 0, inr: 0 },
         description: 'For individuals and hobbyists getting started with SEO.',
         features: ['1 Analysis per day', '1 AI Explanation per day'],
         tierId: 'free',
@@ -38,7 +41,7 @@ const pricingTiers = [
     },
     {
         name: 'Basic',
-        price: '$10',
+        price: { usd: 10, inr: 830 },
         description: 'For individuals who need a bit more power.',
         features: ['25 Analyses per day', '25 AI Explanations per day'],
         tierId: 'basic',
@@ -46,7 +49,7 @@ const pricingTiers = [
     },
     {
         name: 'Pro',
-        price: '$25',
+        price: { usd: 25, inr: 2075 },
         description: 'For professionals and small businesses who need more.',
         features: ['100 Analyses per day', 'Unlimited AI Explanations'],
         tierId: 'pro',
@@ -57,6 +60,7 @@ const pricingTiers = [
 export default function Home() {
   const { user } = useUser();
   const { tier: currentTier } = useUserUsage();
+  const [currency, setCurrency] = useState<'usd' | 'inr'>('usd');
 
   const getCtaText = (tierId: string) => {
     if (!user) return 'Get Started';
@@ -70,6 +74,10 @@ export default function Home() {
     return user ? '/analyze' : '/login';
   }
 
+  const currencySymbols = {
+    usd: '$',
+    inr: '₹',
+  };
 
   return (
     <div className="flex flex-col bg-background">
@@ -120,6 +128,18 @@ export default function Home() {
             <h2 className="text-3xl md:text-4xl font-bold font-headline">Choose Your Plan</h2>
             <p className="text-lg text-muted-foreground mt-2">Simple pricing for businesses of all sizes.</p>
           </div>
+            <div className="flex justify-center items-center gap-4 mb-8">
+                <RadioGroup defaultValue="usd" onValueChange={(value) => setCurrency(value as 'usd' | 'inr')} className="flex items-center space-x-4 border p-1 rounded-full">
+                    <Label htmlFor="usd" className={cn("px-4 py-1.5 rounded-full cursor-pointer transition-colors", currency === 'usd' && "bg-primary text-primary-foreground")}>
+                        <RadioGroupItem value="usd" id="usd" className="sr-only" />
+                        USD
+                    </Label>
+                     <Label htmlFor="inr" className={cn("px-4 py-1.5 rounded-full cursor-pointer transition-colors", currency === 'inr' && "bg-primary text-primary-foreground")}>
+                        <RadioGroupItem value="inr" id="inr" className="sr-only" />
+                        INR
+                    </Label>
+                </RadioGroup>
+            </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {pricingTiers.map((tier) => (
               <Card key={tier.name} className={cn('flex flex-col rounded-lg shadow-lg', { 'border-2 border-primary': tier.highlight })}>
@@ -129,8 +149,8 @@ export default function Home() {
                 </CardHeader>
                 <CardContent className="flex-grow space-y-6 pt-6">
                   <div className="text-4xl font-bold">
-                    {tier.price}
-                    {tier.price !== 'Contact Us' && <span className="text-sm font-normal text-muted-foreground">/month</span>}
+                    {currencySymbols[currency]}{tier.price[currency]}
+                    {tier.price.usd > 0 && <span className="text-sm font-normal text-muted-foreground">/month</span>}
                   </div>
                   <ul className="space-y-3">
                     {tier.features.map((feature) => (
@@ -199,4 +219,5 @@ export default function Home() {
 
     </div>
   );
-}
+
+    
