@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Auth, User, onAuthStateChanged, getRedirectResult } from 'firebase/auth';
+import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { useAuth } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -39,12 +39,6 @@ export const useUser = (): UserHookResult => {
                 setIsUserLoading(false);
             }
         );
-
-        getRedirectResult(auth).catch((error) => {
-            console.error("useUser: getRedirectResult error:", error);
-            setUserError(error);
-            setIsUserLoading(false);
-        });
 
         return () => unsubscribe();
     }, [auth, router, pathname]);
