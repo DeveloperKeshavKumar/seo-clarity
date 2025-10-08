@@ -6,12 +6,15 @@ import { analyzeUrl } from '../actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, Loader2, Search, Smartphone, Monitor } from 'lucide-react';
+import { AlertCircle, Loader2, Search, Smartphone, Monitor, LogIn } from 'lucide-react';
 import AnalysisDisplay from './analysis-display';
 import { Card, CardContent } from '@/components/ui/card';
 import { AnalysisState, Strategy } from '@/lib/types';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useAuth, useUser } from '@/firebase';
+import { GoogleAuthProvider, signInWithRedirect } from 'firebase/auth';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const initialState: AnalysisState = {};
 
@@ -35,11 +38,58 @@ function SubmitButton() {
   );
 }
 
+function AuthWall() {
+    const auth = useAuth();
+    const handleGoogleSignIn = () => {
+        if (auth) {
+          const provider = new GoogleAuthProvider();
+          signInWithRedirect(auth, provider);
+        }
+    };
+
+    return (
+        <Card>
+            <CardContent className="p-6 flex flex-col items-center justify-center text-center gap-4">
+                <CardTitle>Authentication Required</CardTitle>
+                <CardDescription>Please log in to analyze your website and get SEO recommendations.</CardDescription>
+                <Button onClick={handleGoogleSignIn}>
+                    <LogIn className="mr-2 h-4 w-4" />
+                    Login with Google
+                </Button>
+            </CardContent>
+        </Card>
+    );
+}
+
+function LoadingSkeleton() {
+    return (
+        <div className="space-y-8">
+            <Card>
+                <CardContent className="p-6">
+                    <div className="flex flex-col md:flex-row gap-4">
+                        <Skeleton className="h-10 flex-grow" />
+                        <Skeleton className="h-10 w-full md:w-[110px]" />
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
+
 export default function UrlFormWrapper() {
   const [state, formAction] = useActionState(analyzeUrl, initialState);
   const [strategy, setStrategy] = useState<Strategy>('mobile');
+  const { user, isUserLoading } = useUser();
 
   const resultForStrategy = state.result ? state.result[strategy] : null;
+
+  if (isUserLoading) {
+    return <LoadingSkeleton />;
+  }
+
+  if (!user) {
+    return <AuthWall />;
+  }
 
   return (
     <div className="space-y-8">
