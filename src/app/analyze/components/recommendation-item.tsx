@@ -7,9 +7,10 @@ import { useState, useTransition } from 'react';
 import { simplifyAction } from '../actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { useUser } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { useUserUsage } from '@/hooks/use-user-usage';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { doc, FieldValue, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 
 interface RecommendationItemProps {
   recommendation: Recommendation;
@@ -20,7 +21,27 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { user } = useUser();
+  const firestore = useFirestore();
   const { usage, limitReached } = useUserUsage();
+
+  const updateUserUsage = async () => {
+    if (!user || !firestore) return;
+    const userRef = doc(firestore, 'users', user.uid);
+    const today = new Date().toISOString().split('T')[0];
+
+    if (usage.lastUsageDate === today) {
+        await updateDoc(userRef, {
+            simplificationsToday: increment(1)
+        });
+    } else {
+        await setDoc(userRef, {
+            simplificationsToday: 1,
+            analysesToday: 0, // Reset analyses as well if it's a new day
+            lastUsageDate: today
+        }, { merge: true });
+    }
+  };
+
 
   const handleSimplification = () => {
     if (!user) {
@@ -34,9 +55,10 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
     startTransition(async () => {
       setError(null);
       setSimplifiedDescription(null);
-      const result = await simplifyAction(recommendation.description, user.uid);
+      const result = await simplifyAction(recommendation.description);
       if ('simplifiedText' in result) {
         setSimplifiedDescription(result.simplifiedText);
+        await updateUserUsage();
       } else {
         setError(result.error || "An unknown error occurred.");
         setSimplifiedDescription(null);

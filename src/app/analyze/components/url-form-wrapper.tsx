@@ -15,20 +15,20 @@ import { Switch } from '@/components/ui/switch';
 import { useFirestore, useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, setDoc, updateDoc, increment } from 'firebase/firestore';
 import { useUserUsage } from '@/hooks/use-user-usage';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const initialState: AnalysisState = {};
 
-function SubmitButton() {
+function SubmitButton({ onClick, hasError }: { onClick: () => void; hasError: boolean }) {
   const { pending } = useFormStatus();
   const { limitReached, usage } = useUserUsage();
 
-  const isDisabled = pending || limitReached.analyses;
-  
+  const isDisabled = pending || limitReached.analyses || hasError;
+
   const button = (
-    <Button type="submit" disabled={isDisabled} className="w-full md:w-auto">
+    <Button type="submit" disabled={isDisabled} className="w-full md:w-auto" onClick={onClick}>
       {pending ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -45,20 +45,25 @@ function SubmitButton() {
 
   return (
     <TooltipProvider>
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <div className={isDisabled ? 'inline-block' : ''}>
-                    {button}
-                </div>
-            </TooltipTrigger>
-            {limitReached.analyses && (
-                 <TooltipContent>
-                    <p>You&apos;ve reached your daily limit of {usage.limit.analyses} analysis.</p>
-                </TooltipContent>
-            )}
-        </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className={isDisabled ? 'inline-block' : ''}>
+            {button}
+          </div>
+        </TooltipTrigger>
+        {limitReached.analyses && (
+          <TooltipContent>
+            <p>You've reached your daily limit of {usage.limit.analyses} analysis.</p>
+          </TooltipContent>
+        )}
+        {hasError && (
+            <TooltipContent>
+                <p>Please enter a valid URL.</p>
+            </TooltipContent>
+        )}
+      </Tooltip>
     </TooltipProvider>
-  )
+  );
 }
 
 function AuthWall() {
@@ -103,8 +108,38 @@ export default function UrlFormWrapper() {
   const [strategy, setStrategy] = useState<Strategy>('mobile');
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  
+  const { usage, limitReached } = useUserUsage();
+  const [url, setUrl] = useState('');
+  const [urlError, setUrlError] = useState(false);
+
   const resultForStrategy = state.result ? state.result[strategy] : null;
+
+  const updateUserUsage = async () => {
+    if (!user || !firestore) return;
+    const userRef = doc(firestore, 'users', user.uid);
+    const today = new Date().toISOString().split('T')[0];
+
+    if (usage.lastUsageDate === today) {
+        await updateDoc(userRef, {
+            analysesToday: increment(1)
+        });
+    } else {
+        await setDoc(userRef, {
+            analysesToday: 1,
+            simplificationsToday: 0,
+            lastUsageDate: today
+        }, { merge: true });
+    }
+  };
+
+  const handleAnalysisClick = () => {
+    const isValid = /^https?:\/\/.*/.test(url);
+    if (!isValid) {
+        setUrlError(true);
+    } else {
+        setUrlError(false);
+    }
+  }
 
   useEffect(() => {
     if (state.result && user && firestore) {
@@ -122,11 +157,13 @@ export default function UrlFormWrapper() {
             overallScore: desktop.overallScore,
             categoryScores: desktop.categoryScores,
           },
+      }).then(() => {
+        updateUserUsage();
       }).catch(error => {
           console.error("Failed to save analysis to Firestore:", error);
       });
     }
-  }, [state.result, user, firestore]);
+  }, [state.result]);
 
   if (isUserLoading) {
     return <LoadingSkeleton />;
@@ -146,11 +183,14 @@ export default function UrlFormWrapper() {
               name="url"
               placeholder="https://example.com"
               required
-              className="flex-grow"
+              className={`flex-grow ${urlError ? 'border-destructive' : ''}`}
               defaultValue={state.result?.mobile.url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                if (urlError) setUrlError(false);
+              }}
             />
-            <input type="hidden" name="userId" value={user.uid} />
-            <SubmitButton />
+            <SubmitButton onClick={handleAnalysisClick} hasError={urlError} />
           </form>
         </CardContent>
       </Card>

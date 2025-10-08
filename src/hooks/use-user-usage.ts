@@ -15,13 +15,14 @@ type Tier = keyof typeof TIER_LIMITS;
 
 interface UsageState {
   tier: Tier;
+  lastUsageDate: string | null;
   count: {
     analyses: number;
     simplifications: number;
   };
   limit: {
-    analyses: number;
-    simplifications: number;
+    analyses: number | typeof Infinity;
+    simplifications: number | typeof Infinity;
   };
 }
 
@@ -30,6 +31,7 @@ export function useUserUsage() {
   const firestore = useFirestore();
   const [usage, setUsage] = useState<UsageState>({
     tier: 'free',
+    lastUsageDate: null,
     count: { analyses: 0, simplifications: 0 },
     limit: TIER_LIMITS.free,
   });
@@ -38,6 +40,12 @@ export function useUserUsage() {
   useEffect(() => {
     if (!user || !firestore) {
       setIsLoading(false);
+      setUsage({
+        tier: 'free',
+        lastUsageDate: null,
+        count: { analyses: 0, simplifications: 0 },
+        limit: TIER_LIMITS.free,
+      });
       return;
     }
 
@@ -48,7 +56,7 @@ export function useUserUsage() {
         const tier = (data.tier as Tier) || 'free';
         const limits = TIER_LIMITS[tier] || TIER_LIMITS.free;
         const today = new Date().toISOString().split('T')[0];
-        const lastUsageDate = data.lastUsageDate;
+        const lastUsageDate = data.lastUsageDate || null;
 
         let analysesToday = 0;
         let simplificationsToday = 0;
@@ -60,22 +68,34 @@ export function useUserUsage() {
 
         setUsage({
           tier,
+          lastUsageDate,
           count: {
             analyses: analysesToday,
             simplifications: simplificationsToday,
           },
           limit: limits,
         });
+      } else {
+        // User document doesn't exist yet, use default free tier values
+        setUsage({
+            tier: 'free',
+            lastUsageDate: null,
+            count: { analyses: 0, simplifications: 0 },
+            limit: TIER_LIMITS.free,
+        });
       }
       setIsLoading(false);
+    }, (error) => {
+        console.error("Error fetching user usage data:", error);
+        setIsLoading(false);
     });
 
     return () => unsubscribe();
   }, [user, firestore]);
 
   const limitReached = {
-    analyses: usage.count.analyses >= usage.limit.analyses,
-    simplifications: usage.count.simplifications >= usage.limit.simplifications,
+    analyses: usage.limit.analyses === Infinity ? false : usage.count.analyses >= usage.limit.analyses,
+    simplifications: usage.limit.simplifications === Infinity ? false : usage.count.simplifications >= usage.limit.simplifications,
   };
 
   return { usage, isUsageLoading, limitReached, tier: usage.tier };

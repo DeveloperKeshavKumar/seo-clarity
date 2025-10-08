@@ -53,24 +53,24 @@ export default function LoginPage() {
   const [authError, setAuthError] = useState<AuthError | null>(null);
   const [isNewUser, setIsNewUser] = useState(false);
 
+  // This effect handles the redirect from Google Sign-In
   useEffect(() => {
-    // If the user is loaded and exists, redirect them.
-    if (!isUserLoading && user) {
-      router.replace('/analyze');
+    if (!auth || isUserLoading) return;
+
+    // Show loading state while we check for redirect result
+    const wasRedirected = sessionStorage.getItem('firebase-google-redirect') === 'true';
+    if (wasRedirected) {
+        setIsLoading(true);
+        sessionStorage.removeItem('firebase-google-redirect');
     }
-  }, [user, isUserLoading, router]);
-
-  // Handle the redirect result from Google.
-  useEffect(() => {
-    if (!auth || isUserLoading || user) return;
-
-    setIsLoading(true);
+    
     getRedirectResult(auth)
       .then((result) => {
-        if (result) {
-          // User is signed in via redirect.
+        if (result && result.user && firestore) {
+          // User has just signed in via redirect.
           const userRef = doc(firestore, "users", result.user.uid);
-          setDoc(userRef, { 
+          // Use setDoc with merge:true to create or update the user document.
+          return setDoc(userRef, { 
               name: result.user.displayName,
               email: result.user.email,
               tier: 'free',
@@ -79,24 +79,37 @@ export default function LoginPage() {
               lastUsageDate: ''
           }, { merge: true });
         }
-        setIsLoading(false);
+      })
+      .then(() => {
+        // Redirect will be handled by the user state effect below.
       })
       .catch((error) => {
         console.error('Login page redirect error:', error);
         setAuthError(error);
-        setIsLoading(false);
         toast({
           variant: 'destructive',
           title: 'Authentication Failed',
           description: error.message,
         });
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
-  }, [auth, isUserLoading, user, toast, firestore]);
+  }, [auth, isUserLoading, firestore, toast]);
 
+  // This effect handles redirecting the user once they are logged in.
+  useEffect(() => {
+    if (!isUserLoading && user) {
+      router.replace('/analyze');
+    }
+  }, [user, isUserLoading, router]);
+  
   const handleGoogleSignIn = () => {
     if (!auth) return;
     setAuthError(null);
     setIsLoading(true);
+    // Set a flag to indicate that a redirect is in progress.
+    sessionStorage.setItem('firebase-google-redirect', 'true');
     const provider = new GoogleAuthProvider();
     signInWithRedirect(auth, provider);
   };
@@ -151,6 +164,20 @@ export default function LoginPage() {
       </div>
     );
   }
+  
+  // If user is loaded and not null, they are already logged in but haven't been redirected yet.
+  // Show loading until the redirect happens.
+  if (user) {
+    return (
+        <div className="flex h-screen w-full items-center justify-center bg-background">
+            <div className="flex flex-col items-center space-y-4">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                <p className="text-muted-foreground">Redirecting...</p>
+            </div>
+        </div>
+    );
+  }
+
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-muted/40 px-4">
@@ -161,7 +188,7 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent className="space-y-4">
             <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isLoading}>
-                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <GoogleIcon className="mr-2 h-5 w-5" />}
+                <GoogleIcon className="mr-2 h-5 w-5" />
                 Sign in with Google
             </Button>
 
@@ -196,7 +223,7 @@ export default function LoginPage() {
                   </Alert>
               )}
               <Button type="submit" name="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
+                  <LogIn className="mr-2 h-4 w-4" />
                   Sign In
               </Button>
             </form>
