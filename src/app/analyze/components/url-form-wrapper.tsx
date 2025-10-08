@@ -16,14 +16,19 @@ import { useFirestore, useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useUserUsage } from '@/hooks/use-user-usage';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const initialState: AnalysisState = {};
 
 function SubmitButton() {
   const { pending } = useFormStatus();
+  const { limitReached, usage } = useUserUsage();
 
-  return (
-    <Button type="submit" disabled={pending} className="w-full md:w-auto">
+  const isDisabled = pending || limitReached.analyses;
+  
+  const button = (
+    <Button type="submit" disabled={isDisabled} className="w-full md:w-auto">
       {pending ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -37,6 +42,23 @@ function SubmitButton() {
       )}
     </Button>
   );
+
+  return (
+    <TooltipProvider>
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <div className={isDisabled ? 'inline-block' : ''}>
+                    {button}
+                </div>
+            </TooltipTrigger>
+            {limitReached.analyses && (
+                 <TooltipContent>
+                    <p>You&apos;ve reached your daily limit of {usage.limit.analyses} analysis.</p>
+                </TooltipContent>
+            )}
+        </Tooltip>
+    </TooltipProvider>
+  )
 }
 
 function AuthWall() {
@@ -127,6 +149,7 @@ export default function UrlFormWrapper() {
               className="flex-grow"
               defaultValue={state.result?.mobile.url}
             />
+            <input type="hidden" name="userId" value={user.uid} />
             <SubmitButton />
           </form>
         </CardContent>

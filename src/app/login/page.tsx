@@ -10,6 +10,8 @@ import {
   getRedirectResult,
   AuthError,
 } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 import { Loader2, LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -43,6 +45,7 @@ const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 export default function LoginPage() {
   const auth = useAuth();
+  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
@@ -65,9 +68,17 @@ export default function LoginPage() {
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
-          // User is signed in. The useEffect above will handle redirection.
+          // User is signed in via redirect.
+          const userRef = doc(firestore, "users", result.user.uid);
+          setDoc(userRef, { 
+              name: result.user.displayName,
+              email: result.user.email,
+              tier: 'free',
+              analysesToday: 0,
+              simplificationsToday: 0,
+              lastUsageDate: ''
+          }, { merge: true });
         }
-        // No result means the user just navigated to the login page.
         setIsLoading(false);
       })
       .catch((error) => {
@@ -80,7 +91,7 @@ export default function LoginPage() {
           description: error.message,
         });
       });
-  }, [auth, isUserLoading, user, toast]);
+  }, [auth, isUserLoading, user, toast, firestore]);
 
   const handleGoogleSignIn = () => {
     if (!auth) return;
@@ -92,7 +103,7 @@ export default function LoginPage() {
   
   const handleEmailAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!auth) return;
+    if (!auth || !firestore) return;
 
     const formData = new FormData(event.currentTarget);
     const email = formData.get('email') as string;
@@ -103,7 +114,16 @@ export default function LoginPage() {
 
     try {
       if (isNewUser) {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const userRef = doc(firestore, "users", userCredential.user.uid);
+        await setDoc(userRef, { 
+            name: email.split('@')[0], // Default name
+            email: email,
+            tier: 'free',
+            analysesToday: 0,
+            simplificationsToday: 0,
+            lastUsageDate: ''
+        });
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
@@ -121,7 +141,6 @@ export default function LoginPage() {
     }
   };
 
-  // While loading user state or handling redirect, show a loader.
   if (isUserLoading || isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -133,7 +152,6 @@ export default function LoginPage() {
     );
   }
 
-  // If user object is loaded and there is no user, show login UI.
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-muted/40 px-4">
       <Card className="w-full max-w-md">

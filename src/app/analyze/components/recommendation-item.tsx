@@ -7,6 +7,9 @@ import { useState, useTransition } from 'react';
 import { simplifyAction } from '../actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import { useUser } from '@/firebase';
+import { useUserUsage } from '@/hooks/use-user-usage';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface RecommendationItemProps {
   recommendation: Recommendation;
@@ -16,22 +19,39 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
   const [simplifiedDescription, setSimplifiedDescription] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [isSimplified, setIsSimplified] = useState(false);
+  const { user } = useUser();
+  const { usage, limitReached } = useUserUsage();
 
   const handleSimplification = () => {
+    if (!user) {
+      setError("You must be logged in to use this feature.");
+      return;
+    }
+    if (limitReached.simplifications) {
+        setError("You have reached your daily limit for AI explanations.");
+        return;
+    }
     startTransition(async () => {
       setError(null);
       setSimplifiedDescription(null);
-      const result = await simplifyAction(recommendation.description);
+      const result = await simplifyAction(recommendation.description, user.uid);
       if ('simplifiedText' in result) {
         setSimplifiedDescription(result.simplifiedText);
       } else {
         setError(result.error || "An unknown error occurred.");
         setSimplifiedDescription(null);
       }
-      setIsSimplified(true);
     });
   };
+
+  const isButtonDisabled = isPending || !user || limitReached.simplifications;
+
+  const button = (
+    <Button variant="outline" size="sm" onClick={handleSimplification} disabled={isButtonDisabled}>
+        <Sparkles className="w-4 h-4 mr-2" />
+        {isPending ? "Simplifying..." : "AI Explanation"}
+    </Button>
+  );
 
   return (
     <Accordion type="single" collapsible>
@@ -48,10 +68,20 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
             dangerouslySetInnerHTML={{ __html: recommendation.description }} 
           />
           
-          <Button variant="outline" size="sm" onClick={handleSimplification} disabled={isPending}>
-            <Sparkles className="w-4 h-4 mr-2" />
-            {isPending ? "Simplifying..." : "AI Explanation"}
-          </Button>
+          <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <div className={isButtonDisabled ? 'inline-block' : ''}>
+                        {button}
+                    </div>
+                </TooltipTrigger>
+                {limitReached.simplifications && (
+                    <TooltipContent>
+                        <p>You&apos;ve reached your daily limit of {usage.limit.simplifications} AI explanation{usage.limit.simplifications > 1 ? 's' : ''}.</p>
+                    </TooltipContent>
+                )}
+            </Tooltip>
+          </TooltipProvider>
 
           {isPending && (
               <div className="space-y-2 rounded-md border border-dashed p-4">

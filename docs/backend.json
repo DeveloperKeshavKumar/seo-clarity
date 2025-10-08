@@ -10,10 +10,6 @@
           "type": "string",
           "description": "Unique identifier for the user."
         },
-        "googleId": {
-          "type": "string",
-          "description": "Google ID of the user for authentication purposes."
-        },
         "email": {
           "type": "string",
           "description": "Email address of the user.",
@@ -23,15 +19,29 @@
           "type": "string",
           "description": "Full name of the user."
         },
-        "subscriptionId": {
+        "tier": {
           "type": "string",
-          "description": "Reference to Subscription plan. (Relationship: Subscription 1:1 User)"
+          "description": "The user's subscription tier (e.g., free, basic, pro).",
+          "enum": ["free", "basic", "pro", "enterprise"]
+        },
+        "analysesToday": {
+            "type": "number",
+            "description": "Number of analyses performed today."
+        },
+        "simplificationsToday": {
+            "type": "number",
+            "description": "Number of AI simplifications used today."
+        },
+        "lastUsageDate": {
+            "type": "string",
+            "description": "The date of the last usage in YYYY-MM-DD format."
         }
       },
       "required": [
         "id",
         "email",
-        "name"
+        "name",
+        "tier"
       ]
     },
     "Subscription": {

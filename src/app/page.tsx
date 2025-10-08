@@ -1,3 +1,4 @@
+'use client';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -5,6 +6,7 @@ import { BarChart3, ListChecks, Sparkles, Check, Building } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useUserUsage } from '@/hooks/use-user-usage';
 
 const features = [
   {
@@ -27,6 +29,7 @@ const features = [
 const pricingTiers = [
     {
         name: 'Free',
+        id: 'free',
         price: '₹0',
         priceSuffix: '/mo',
         description: 'For individuals just getting started.',
@@ -34,13 +37,13 @@ const pricingTiers = [
             '1 Analysis per day',
             '1 AI Explanation per day',
             'Basic SEO Metrics',
-            'Email Support',
         ],
         cta: 'Get Started',
         href: '/analyze',
     },
     {
         name: 'Basic',
+        id: 'basic',
         price: '₹499',
         priceSuffix: '/mo',
         description: 'For small businesses and freelancers.',
@@ -55,6 +58,7 @@ const pricingTiers = [
     },
     {
         name: 'Pro',
+        id: 'pro',
         price: '₹1499',
         priceSuffix: '/mo',
         description: 'For growing businesses that need more power.',
@@ -87,6 +91,7 @@ const enterpriseTier = {
 
 export default function Home() {
   const heroImage = PlaceHolderImages.find((img) => img.id === 'hero');
+  const { tier, isUsageLoading } = useUserUsage();
 
   return (
     <div className="flex flex-col">
@@ -148,33 +153,38 @@ export default function Home() {
             <p className="mt-2 text-muted-foreground">Choose the plan that's right for you.</p>
           </div>
           <div className="grid gap-8 md:grid-cols-3 max-w-5xl mx-auto">
-            {pricingTiers.map((tier) => (
-              <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-lg' : ''}`}>
-                <CardHeader className="p-6">
-                  <h3 className="text-2xl font-bold">{tier.name}</h3>
-                  <p className="text-muted-foreground">{tier.description}</p>
-                  <div className="mt-4">
-                    <span className="text-4xl font-bold">{tier.price}</span>
-                    {tier.priceSuffix && <span className="text-muted-foreground">{tier.priceSuffix}</span>}
-                  </div>
-                </CardHeader>
-                <CardContent className="flex-1 flex flex-col p-6 pt-0">
-                  <ul className="space-y-4 mb-8">
-                    {tier.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-3">
-                        <Check className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-auto">
-                    <Button asChild className="w-full" variant={tier.featured ? 'default' : 'outline'}>
-                      <Link href={tier.href}>{tier.cta}</Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            {pricingTiers.map((tierOption) => {
+                const isCurrentTier = tierOption.id === tier;
+                const ctaText = isCurrentTier ? 'Your Current Plan' : (tier ? 'Upgrade' : tierOption.cta);
+
+                return (
+                    <Card key={tierOption.name} className={`flex flex-col ${tierOption.featured || isCurrentTier ? 'border-primary shadow-lg' : ''}`}>
+                        <CardHeader className="p-6">
+                        <h3 className="text-2xl font-bold">{tierOption.name}</h3>
+                        <p className="text-muted-foreground">{tierOption.description}</p>
+                        <div className="mt-4">
+                            <span className="text-4xl font-bold">{tierOption.price}</span>
+                            {tierOption.priceSuffix && <span className="text-muted-foreground">{tierOption.priceSuffix}</span>}
+                        </div>
+                        </CardHeader>
+                        <CardContent className="flex-1 flex flex-col p-6 pt-0">
+                        <ul className="space-y-4 mb-8">
+                            {tierOption.features.map((feature) => (
+                            <li key={feature} className="flex items-start gap-3">
+                                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
+                                <span>{feature}</span>
+                            </li>
+                            ))}
+                        </ul>
+                        <div className="mt-auto">
+                            <Button asChild className="w-full" variant={tierOption.featured || isCurrentTier ? 'default' : 'outline'} disabled={isCurrentTier}>
+                                <Link href={tierOption.href}>{ctaText}</Link>
+                            </Button>
+                        </div>
+                        </CardContent>
+                    </Card>
+                );
+            })}
           </div>
 
           <Card className="max-w-5xl mx-auto mt-12 overflow-hidden">
