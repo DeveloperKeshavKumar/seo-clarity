@@ -1,10 +1,8 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Accessibility, Gauge, LineChart, ShieldCheck } from 'lucide-react';
 import React from 'react';
-import { Label, PolarGrid, RadialBar, RadialBarChart } from 'recharts';
 
 interface ScoreCardProps {
   title: string;
@@ -19,9 +17,11 @@ const iconMap: { [key: string]: React.ReactNode } = {
 };
 
 export function ScoreCard({ title, score }: ScoreCardProps) {
-  const chartData = [{ name: title, value: score, fill: 'hsl(var(--primary))' }];
   const categoryId = title.toLowerCase().replace(/\s/g, '-');
-  
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (score / 100) * circumference;
+
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -29,60 +29,35 @@ export function ScoreCard({ title, score }: ScoreCardProps) {
         <div className="text-muted-foreground">{iconMap[categoryId] || null}</div>
       </CardHeader>
       <CardContent className="flex-1 flex items-center justify-center pt-4">
-        <ChartContainer
-          config={{
-            value: {
-              label: 'Score',
-            },
-          }}
-          className="mx-auto aspect-square h-full w-full"
-        >
-          <RadialBarChart
-            data={chartData}
-            startAngle={90}
-            endAngle={-270}
-            innerRadius="70%"
-            outerRadius="100%"
-            barSize={12}
-            cy="50%"
-            domain={[0, 100]}
-          >
-            <PolarGrid
-              gridType="circle"
-              radialLines={false}
-              stroke="none"
-              className="fill-muted"
+        <div className="relative h-32 w-32">
+          <svg className="h-full w-full" viewBox="0 0 120 120">
+            <circle
+              className="text-muted"
+              strokeWidth="12"
+              stroke="currentColor"
+              fill="transparent"
+              r={radius}
+              cx="60"
+              cy="60"
             />
-            <RadialBar dataKey="value" background cornerRadius={5} />
-            <Label
-              content={({ viewBox }) => {
-                if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
-                  return (
-                    <text
-                      x={viewBox.cx}
-                      y={viewBox.cy}
-                      textAnchor="middle"
-                      dominantBaseline="middle"
-                    >
-                      <tspan
-                        x={viewBox.cx}
-                        y={viewBox.cy}
-                        className="fill-foreground text-4xl font-bold"
-                      >
-                        {score.toLocaleString()}
-                      </tspan>
-                    </text>
-                  );
-                }
-                return null;
-              }}
+            <circle
+              className="text-primary"
+              strokeWidth="12"
+              strokeDasharray={circumference}
+              strokeDashoffset={offset}
+              strokeLinecap="round"
+              stroke="currentColor"
+              fill="transparent"
+              r={radius}
+              cx="60"
+              cy="60"
+              transform="rotate(-90 60 60)"
             />
-             <ChartTooltip
-              cursor={false}
-              content={<ChartTooltipContent hideLabel nameKey="name" />}
-            />
-          </RadialBarChart>
-        </ChartContainer>
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center text-4xl font-bold text-foreground">
+            {score}
+          </span>
+        </div>
       </CardContent>
     </Card>
   );
