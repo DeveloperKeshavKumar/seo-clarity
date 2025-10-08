@@ -104,12 +104,10 @@ export default function UrlFormWrapper() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { usage, limitReached, isUsageLoading } = useUserUsage();
-  const [isSaving, setIsSaving] = useState(false);
-  const [isPending, startTransition] = useTransition();
-
+  
   const resultForStrategy = state.result ? state.result[strategy] : null;
 
-  const updateUserUsage = async () => {
+  const updateUserUsage = () => {
     if (!user || !firestore) return;
     const userRef = doc(firestore, 'users', user.uid);
     const today = new Date().toISOString().split('T')[0];
@@ -132,42 +130,36 @@ export default function UrlFormWrapper() {
   };
 
   useEffect(() => {
-    if (state.result && user && firestore && !isSaving) {
-      setIsSaving(true);
-      startTransition(async () => {
-          const { mobile, desktop } = state.result!;
-          const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
-          
-          const analysisData = {
-              userId: user.uid,
-              url: mobile.url,
-              analysisDate: serverTimestamp(),
-              mobile: {
-                overallScore: mobile.overallScore,
-                categoryScores: mobile.categoryScores,
-              },
-              desktop: {
-                overallScore: desktop.overallScore,
-                categoryScores: desktop.categoryScores,
-              },
-          };
+    if (state.result && user && firestore) {
+      const { mobile, desktop } = state.result;
+      const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
+      
+      const analysisData = {
+          userId: user.uid,
+          url: mobile.url,
+          analysisDate: serverTimestamp(),
+          mobile: {
+            overallScore: mobile.overallScore,
+            categoryScores: mobile.categoryScores,
+          },
+          desktop: {
+            overallScore: desktop.overallScore,
+            categoryScores: desktop.categoryScores,
+          },
+      };
 
-          addDoc(analysisRef, analysisData)
-            .then(() => {
-                updateUserUsage();
-            })
-            .catch(error => {
-                const permissionError = new FirestorePermissionError({
-                    path: analysisRef.path,
-                    operation: 'create',
-                    requestResourceData: analysisData,
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            })
-            .finally(() => {
-                setIsSaving(false);
+      addDoc(analysisRef, analysisData)
+        .then(() => {
+            updateUserUsage();
+        })
+        .catch(error => {
+            const permissionError = new FirestorePermissionError({
+                path: analysisRef.path,
+                operation: 'create',
+                requestResourceData: analysisData,
             });
-      });
+            errorEmitter.emit('permission-error', permissionError);
+        });
     }
   }, [state.result, user, firestore]);
 
