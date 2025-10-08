@@ -12,9 +12,16 @@ export async function simplifyAction(text: string): Promise<{ simplifiedText: st
     if (!validation.success) {
       return { error: 'Invalid text provided for simplification.' };
     }
+    
+    // TODO: Implement rate limiting for free-tier users (e.g., 1 simplification per day).
+    // This would involve:
+    // 1. Getting the user's ID from Firebase Auth.
+    // 2. Querying Firestore to see how many simplifications they've made today.
+    // 3. If they've exceeded their limit, return an error.
   
     try {
       const result = await simplifySEOExplanations({ text: validation.data });
+      // TODO: After a successful simplification, increment the user's daily count in Firestore.
       return { simplifiedText: result.simplifiedText };
     } catch (e: any) {
       console.error('Failed to simplify text:', e);
@@ -95,6 +102,13 @@ export async function analyzeUrl(
   if (!validation.success) {
     return { ...prevState, error: validation.error.errors[0].message };
   }
+  
+  // TODO: Implement rate limiting for free-tier users (e.g., 1 analysis per day).
+  // This would involve:
+  // 1. Getting the user's ID from Firebase Auth.
+  // 2. Checking their subscription tier from Firestore.
+  // 3. If they are on the free tier, query Firestore to see how many analyses they've made today.
+  // 4. If they've exceeded their limit, return an error.
 
   const validatedUrl = validation.data;
   
@@ -103,6 +117,8 @@ export async function analyzeUrl(
       fetchPageSpeedData(validatedUrl, 'mobile', apiKey),
       fetchPageSpeedData(validatedUrl, 'desktop', apiKey),
     ]);
+    
+    // TODO: After a successful analysis, increment the user's daily analysis count in Firestore if they are on a free tier.
     
     return { result: { mobile: mobileResult, desktop: desktopResult } };
 

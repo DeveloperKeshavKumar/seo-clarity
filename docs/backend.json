@@ -71,7 +71,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Analysis",
       "type": "object",
-      "description": "Represents an SEO analysis performed on a website.",
+      "description": "Represents a historical record of an SEO analysis performed on a website.",
       "properties": {
         "id": {
           "type": "string",
@@ -83,27 +83,47 @@
         },
         "url": {
           "type": "string",
-          "description": "URL of the website being analyzed."
-        },
-        "seoScore": {
-          "type": "number",
-          "description": "Overall SEO score of the website."
+          "description": "URL of the website that was analyzed."
         },
         "analysisDate": {
           "type": "string",
           "description": "Date and time when the analysis was performed.",
           "format": "date-time"
         },
-        "recommendations": {
-          "type": "array",
-          "description": "Actionable recommendations for improving the website's SEO performance.",
-          "items": {
-            "type": "object",
-            "properties": {
-              "title": { "type": "string" },
-              "description": { "type": "string" }
-            },
-            "required": ["title"]
+        "mobile": {
+          "type": "object",
+          "description": "Mobile analysis scores.",
+          "properties": {
+            "overallScore": { "type": "number" },
+            "categoryScores": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "title": { "type": "string" },
+                  "score": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "desktop": {
+          "type": "object",
+          "description": "Desktop analysis scores.",
+          "properties": {
+            "overallScore": { "type": "number" },
+            "categoryScores": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "title": { "type": "string" },
+                  "score": { "type": "number" }
+                }
+              }
+            }
           }
         }
       },
@@ -111,7 +131,6 @@
         "id",
         "userId",
         "url",
-        "seoScore",
         "analysisDate"
       ]
     }

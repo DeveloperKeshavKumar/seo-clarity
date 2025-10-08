@@ -86,14 +86,20 @@ export default function UrlFormWrapper() {
 
   useEffect(() => {
     if (state.result && user && firestore) {
-      const mobileResult = state.result.mobile;
+      const { mobile, desktop } = state.result;
       const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
       addDoc(analysisRef, {
           userId: user.uid,
-          url: mobileResult.url,
-          seoScore: mobileResult.overallScore,
+          url: mobile.url,
           analysisDate: serverTimestamp(),
-          recommendations: mobileResult.recommendations.map(r => ({ title: r.title, description: r.description.substring(0, 200) })),
+          mobile: {
+            overallScore: mobile.overallScore,
+            categoryScores: mobile.categoryScores,
+          },
+          desktop: {
+            overallScore: desktop.overallScore,
+            categoryScores: desktop.categoryScores,
+          },
       }).catch(error => {
           console.error("Failed to save analysis to Firestore:", error);
       });

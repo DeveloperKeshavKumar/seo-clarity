@@ -147,8 +147,8 @@ export default function Home() {
                 <CardContent className="flex-1 flex flex-col p-6 pt-0">
                   <ul className="space-y-4 mb-8">
                     {tier.features.map((feature) => (
-                      <li key={feature} className="flex items-center gap-3">
-                        <Check className="h-5 w-5 text-primary" />
+                      <li key={feature} className="flex items-start gap-3">
+                        <Check className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
                         <span>{feature}</span>
                       </li>
                     ))}
