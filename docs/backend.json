@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the SEO Clarity application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "googleId": {
+          "type": "string",
+          "description": "Google ID of the user for authentication purposes."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the user."
+        },
+        "subscriptionId": {
+          "type": "string",
+          "description": "Reference to Subscription plan. (Relationship: Subscription 1:1 User)"
+        }
+      },
+      "required": [
+        "id",
+        "googleId",
+        "email",
+        "name"
+      ]
+    },
+    "Subscription": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subscription",
+      "type": "object",
+      "description": "Represents a subscription plan for the SEO Clarity application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the subscription plan."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the subscription plan (e.g., Basic, Pro, Enterprise)."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the subscription plan."
+        },
+        "features": {
+          "type": "array",
+          "description": "List of features included in the subscription plan.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "price",
+        "features"
+      ]
+    },
+    "Analysis": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Analysis",
+      "type": "object",
+      "description": "Represents an SEO analysis performed on a website.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the analysis."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Analysis)"
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the website being analyzed."
+        },
+        "seoScore": {
+          "type": "number",
+          "description": "Overall SEO score of the website."
+        },
+        "analysisDate": {
+          "type": "string",
+          "description": "Date and time when the analysis was performed.",
+          "format": "date-time"
+        },
+        "recommendations": {
+          "type": "array",
+          "description": "Actionable recommendations for improving the website's SEO performance.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "url",
+        "seoScore",
+        "analysisDate",
+        "recommendations"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user data, including Google ID, email, name, and subscription ID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/subscriptions/{subscriptionId}",
+        "definition": {
+          "entityName": "Subscription",
+          "schema": {
+            "$ref": "#/backend/entities/Subscription"
+          },
+          "description": "Stores subscription plan details, including name, price, and features.",
+          "params": [
+            {
+              "name": "subscriptionId",
+              "description": "The unique identifier for the subscription plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/analyses/{analysisId}",
+        "definition": {
+          "entityName": "Analysis",
+          "schema": {
+            "$ref": "#/backend/entities/Analysis"
+          },
+          "description": "Stores SEO analysis data for each user. Path-based ownership ensures secure access control.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "analysisId",
+              "description": "The unique identifier for the SEO analysis."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data, subscriptions, and analyses are stored in separate collections with clear ownership.  The structure supports secure list operations (QAPs) through path-based ownership for user-related data. Subscriptions are stored in a root-level collection, and the user document references the relevant subscription.  This avoids unnecessary `get()` calls in security rules. Authorization Independence is achieved through path-based ownership of Analyses. User's analyses are stored under `/users/{userId}/analyses/{analysisId}`. This implicitly ties the analysis to the user without requiring additional reads in security rules to verify ownership. The subscriptionId on the user is used for defining access rules based on the subscription tier. Data clarity is enhanced through explicit naming and schema definitions for each entity."
+  }
+}
