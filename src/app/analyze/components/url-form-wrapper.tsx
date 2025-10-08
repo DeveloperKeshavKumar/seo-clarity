@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useFormStatus } from 'react';
 import { analyzeUrl } from '../actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +32,7 @@ function SubmitButton() {
 }
 
 export default function UrlFormWrapper() {
-  const [state, formAction] = useFormState(analyzeUrl, initialState);
+  const [state, formAction] = useActionState(analyzeUrl, initialState);
 
   return (
     <div className="space-y-8">
