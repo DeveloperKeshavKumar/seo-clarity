@@ -80,7 +80,7 @@ export default function RecentAnalysis() {
                         <p className="text-sm text-muted-foreground">{error.message}</p>
                     </div>
                 )}
-                {analysis && resultForStrategy && (
+                {analysis && (
                     <div className="space-y-8">
                         <div className="flex items-center justify-center space-x-2">
                             <Smartphone className={`w-5 h-5 ${strategy === 'mobile' ? 'text-primary' : 'text-muted-foreground'}`} />
@@ -93,7 +93,7 @@ export default function RecentAnalysis() {
                             <Label htmlFor="strategy-switch-recent" className="text-muted-foreground">Desktop</Label>
                             <Monitor className={`w-5 h-5 ${strategy === 'desktop' ? 'text-primary' : 'text-muted-foreground'}`} />
                         </div>
-                        <AnalysisDisplay result={resultForStrategy} strategy={strategy} />
+                        {resultForStrategy && <AnalysisDisplay result={resultForStrategy} strategy={strategy} />}
                     </div>
                 )}
             </CardContent>
