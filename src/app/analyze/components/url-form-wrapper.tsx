@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, useEffect } from 'react';
+import { useActionState, useState, useEffect, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { analyzeUrl } from '../actions';
 import { Button } from '@/components/ui/button';
@@ -21,14 +21,14 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 
 const initialState: AnalysisState = {};
 
-function SubmitButton({ onClick, hasError }: { onClick: () => void; hasError: boolean }) {
+function SubmitButton() {
   const { pending } = useFormStatus();
   const { limitReached, usage } = useUserUsage();
 
-  const isDisabled = pending || limitReached.analyses || hasError;
+  const isDisabled = pending || limitReached.analyses;
 
   const button = (
-    <Button type="submit" disabled={isDisabled} className="w-full md:w-auto" onClick={onClick}>
+    <Button type="submit" disabled={isDisabled} className="w-full md:w-auto">
       {pending ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -55,11 +55,6 @@ function SubmitButton({ onClick, hasError }: { onClick: () => void; hasError: bo
           <TooltipContent>
             <p>You've reached your daily limit of {usage.limit.analyses} analysis.</p>
           </TooltipContent>
-        )}
-        {hasError && (
-            <TooltipContent>
-                <p>Please enter a valid URL.</p>
-            </TooltipContent>
         )}
       </Tooltip>
     </TooltipProvider>
@@ -108,9 +103,9 @@ export default function UrlFormWrapper() {
   const [strategy, setStrategy] = useState<Strategy>('mobile');
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const { usage, limitReached } = useUserUsage();
-  const [url, setUrl] = useState('');
-  const [urlError, setUrlError] = useState(false);
+  const { usage, limitReached, isUsageLoading } = useUserUsage();
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   const resultForStrategy = state.result ? state.result[strategy] : null;
 
@@ -132,40 +127,37 @@ export default function UrlFormWrapper() {
     }
   };
 
-  const handleAnalysisClick = () => {
-    const isValid = /^https?:\/\/.*/.test(url);
-    if (!isValid) {
-        setUrlError(true);
-    } else {
-        setUrlError(false);
-    }
-  }
-
   useEffect(() => {
-    if (state.result && user && firestore) {
-      const { mobile, desktop } = state.result;
-      const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
-      addDoc(analysisRef, {
-          userId: user.uid,
-          url: mobile.url,
-          analysisDate: serverTimestamp(),
-          mobile: {
-            overallScore: mobile.overallScore,
-            categoryScores: mobile.categoryScores,
-          },
-          desktop: {
-            overallScore: desktop.overallScore,
-            categoryScores: desktop.categoryScores,
-          },
-      }).then(() => {
-        updateUserUsage();
-      }).catch(error => {
-          console.error("Failed to save analysis to Firestore:", error);
+    if (state.result && user && firestore && !isSaving) {
+      setIsSaving(true);
+      startTransition(async () => {
+          const { mobile, desktop } = state.result!;
+          const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
+          try {
+            await addDoc(analysisRef, {
+                userId: user.uid,
+                url: mobile.url,
+                analysisDate: serverTimestamp(),
+                mobile: {
+                  overallScore: mobile.overallScore,
+                  categoryScores: mobile.categoryScores,
+                },
+                desktop: {
+                  overallScore: desktop.overallScore,
+                  categoryScores: desktop.categoryScores,
+                },
+            });
+            await updateUserUsage();
+          } catch (error) {
+              console.error("Failed to save analysis to Firestore:", error);
+          } finally {
+            setIsSaving(false);
+          }
       });
     }
-  }, [state.result]);
+  }, [state.result, user, firestore]);
 
-  if (isUserLoading) {
+  if (isUserLoading || isUsageLoading) {
     return <LoadingSkeleton />;
   }
 
@@ -183,14 +175,12 @@ export default function UrlFormWrapper() {
               name="url"
               placeholder="https://example.com"
               required
-              className={`flex-grow ${urlError ? 'border-destructive' : ''}`}
+              pattern="https?://.*"
+              title="Please enter a valid URL (e.g., https://example.com)"
+              className="flex-grow"
               defaultValue={state.result?.mobile.url}
-              onChange={(e) => {
-                setUrl(e.target.value);
-                if (urlError) setUrlError(false);
-              }}
             />
-            <SubmitButton onClick={handleAnalysisClick} hasError={urlError} />
+            <SubmitButton />
           </form>
         </CardContent>
       </Card>
