@@ -12,9 +12,9 @@ import { Card, CardContent, CardDescription, CardTitle, CardHeader } from '@/com
 import { AnalysisState, Strategy } from '@/lib/types';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { useAuth, useUser } from '@/firebase';
-import { GoogleAuthProvider, signInWithRedirect, getRedirectResult } from 'firebase/auth';
+import { useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useRouter } from 'next/navigation';
 
 const initialState: AnalysisState = {};
 
@@ -39,12 +39,9 @@ function SubmitButton() {
 }
 
 function AuthWall() {
-    const auth = useAuth();
-    const handleGoogleSignIn = () => {
-        if (auth) {
-          const provider = new GoogleAuthProvider();
-          signInWithRedirect(auth, provider);
-        }
+    const router = useRouter();
+    const handleSignIn = () => {
+        router.push('/login');
     };
 
     return (
@@ -54,7 +51,7 @@ function AuthWall() {
                 <CardDescription>Please log in to analyze your website and get SEO recommendations.</CardDescription>
             </CardHeader>
             <CardContent className="flex justify-center">
-                <Button onClick={handleGoogleSignIn}>
+                <Button onClick={handleSignIn}>
                     <LogIn className="mr-2 h-4 w-4" />
                     Login with Google
                 </Button>
@@ -82,22 +79,7 @@ export default function UrlFormWrapper() {
   const [state, formAction] = useActionState(analyzeUrl, initialState);
   const [strategy, setStrategy] = useState<Strategy>('mobile');
   const { user, isUserLoading } = useUser();
-  const auth = useAuth();
   
-  useEffect(() => {
-    if (auth) {
-      getRedirectResult(auth)
-        .then((result) => {
-          // This will be null if no redirect just happened.
-          // If it's not null, the user has just signed in.
-          // The useUser hook will handle the state update.
-        })
-        .catch((error) => {
-          console.error("Error getting redirect result:", error);
-        });
-    }
-  }, [auth]);
-
   const resultForStrategy = state.result ? state.result[strategy] : null;
 
   if (isUserLoading) {

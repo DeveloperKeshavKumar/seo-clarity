@@ -1,12 +1,11 @@
 'use client';
 
 import { useAuth, useUser } from '@/firebase';
-import { GoogleAuthProvider, signInWithRedirect, signOut } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { LogIn, LogOut } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 export function AuthButton() {
@@ -14,18 +13,13 @@ export function AuthButton() {
   const auth = useAuth();
   const router = useRouter();
 
-  const handleGoogleSignIn = () => {
-    if (auth) {
-      const provider = new GoogleAuthProvider();
-      // Start the sign-in process
-      signInWithRedirect(auth, provider);
-    }
+  const handleSignIn = () => {
+    router.push('/login');
   };
 
   const handleSignOut = () => {
     if (auth) {
       signOut(auth).then(() => {
-        // Optional: redirect to home or a logged-out page
         router.push('/');
       });
     }
@@ -37,7 +31,7 @@ export function AuthButton() {
 
   if (!user) {
     return (
-      <Button onClick={handleGoogleSignIn}>
+      <Button onClick={handleSignIn}>
         <LogIn className="mr-2 h-4 w-4" />
         Login
       </Button>
