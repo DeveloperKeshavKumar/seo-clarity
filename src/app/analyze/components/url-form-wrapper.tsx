@@ -26,6 +26,7 @@ function SubmitButton() {
   const { limitReached, usage } = useUserUsage();
 
   const isDisabled = pending || limitReached.analyses;
+  const showAttemptsLeft = limitReached.analyses && usage.limit.analyses !== Infinity;
 
   const button = (
     <Button type="submit" disabled={isDisabled} className="w-full md:w-auto">
@@ -37,7 +38,7 @@ function SubmitButton() {
       ) : (
         <>
           <Search className="mr-2 h-4 w-4" />
-          Analyze
+          Analyze {showAttemptsLeft && `(${usage.limit.analyses - usage.count.analyses} left)`}
         </>
       )}
     </Button>

@@ -10,6 +10,7 @@ export interface Recommendation {
   id: string;
   title: string;
   description: string;
+  simplifiedDescription?: string; // Add optional field to store simplification
 }
 
 export interface AnalysisResult {

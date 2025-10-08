@@ -1,51 +1,90 @@
 'use client';
 
-import { Recommendation } from '@/lib/types';
+import { Recommendation, Strategy } from '@/lib/types';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { AlertCircle, Loader2, Sparkles } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { simplifyAction } from '../actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useUserUsage } from '@/hooks/use-user-usage';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { doc, increment, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, increment, setDoc, updateDoc } from 'firebase/firestore';
 
 interface RecommendationItemProps {
   recommendation: Recommendation;
+  strategy: Strategy; // Pass strategy to locate the correct recommendation
 }
 
-export default function RecommendationItem({ recommendation }: RecommendationItemProps) {
-  const [simplifiedDescription, setSimplifiedDescription] = useState<string | null>(null);
+export default function RecommendationItem({ recommendation, strategy }: RecommendationItemProps) {
+  // Initialize with existing simplified description if available
+  const [simplifiedDescription, setSimplifiedDescription] = useState<string | null>(recommendation.simplifiedDescription || null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { user } = useUser();
   const firestore = useFirestore();
   const { usage, limitReached } = useUserUsage();
 
-  const updateUserUsage = () => {
+  // Effect to update local state if the prop changes (e.g., from parent state update)
+  useEffect(() => {
+    setSimplifiedDescription(recommendation.simplifiedDescription || null);
+  }, [recommendation.simplifiedDescription]);
+
+  const updateUsageAndPersistSimplification = async (newSimplification: string) => {
     if (!user || !firestore) return;
-    const userRef = doc(firestore, 'users', user.uid);
+    
+    const userUsageRef = doc(firestore, 'users', user.uid);
+    const recentAnalysisRef = doc(firestore, 'recent-analysis', user.uid);
     const today = new Date().toISOString().split('T')[0];
 
-    const payload = {
+    // 1. Update user's simplification usage count
+    const usagePayload = {
         simplificationsToday: increment(1),
         ...(usage.lastUsageDate !== today && { analysesToday: 0, lastUsageDate: today })
     };
+    const usagePromise = usage.lastUsageDate === today ? updateDoc(userUsageRef, usagePayload) : setDoc(userUsageRef, usagePayload, { merge: true });
     
-    const docPromise = usage.lastUsageDate === today ? updateDoc(userRef, payload) : setDoc(userRef, payload, { merge: true });
-
-    docPromise.catch(error => {
+    usagePromise.catch(error => {
         const permissionError = new FirestorePermissionError({
-            path: userRef.path,
+            path: userUsageRef.path,
             operation: usage.lastUsageDate === today ? 'update' : 'write',
-            requestResourceData: payload,
+            requestResourceData: usagePayload,
         });
         errorEmitter.emit('permission-error', permissionError);
     });
-  };
 
+    // 2. Persist the simplification to the recent-analysis document
+    try {
+        const analysisDoc = await getDoc(recentAnalysisRef);
+        if (analysisDoc.exists()) {
+            const analysisData = analysisDoc.data();
+            const strategyData = analysisData[strategy];
+            
+            if (strategyData && strategyData.recommendations) {
+                const recommendationIndex = strategyData.recommendations.findIndex((r: Recommendation) => r.id === recommendation.id);
+                
+                if (recommendationIndex !== -1) {
+                    // Use dot notation to update a specific field in an array element
+                    const updatePath = `${strategy}.recommendations.${recommendationIndex}.simplifiedDescription`;
+                    const persistPayload = { [updatePath]: newSimplification };
+
+                    updateDoc(recentAnalysisRef, persistPayload).catch(error => {
+                        const permissionError = new FirestorePermissionError({
+                            path: recentAnalysisRef.path,
+                            operation: 'update',
+                            requestResourceData: persistPayload,
+                        });
+                        errorEmitter.emit('permission-error', permissionError);
+                    });
+                }
+            }
+        }
+    } catch (e) {
+        console.error("Failed to persist simplification:", e);
+        // Optionally notify user
+    }
+  };
 
   const handleSimplification = () => {
     setError(null);
@@ -58,7 +97,7 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
       const result = await simplifyAction({ simplifiedText: '' }, recommendation.description);
       if ('simplifiedText' in result) {
         setSimplifiedDescription(result.simplifiedText);
-        updateUserUsage();
+        updateUsageAndPersistSimplification(result.simplifiedText);
       } else {
         setError(result.error || "An unknown error occurred.");
         setSimplifiedDescription(null);
@@ -67,9 +106,10 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
   };
 
   const isButtonDisabled = isPending || !user || limitReached.simplifications;
+  const alreadySimplified = !!simplifiedDescription;
 
   const button = (
-    <Button variant="outline" size="sm" onClick={handleSimplification} disabled={isButtonDisabled}>
+    <Button variant="outline" size="sm" onClick={handleSimplification} disabled={isButtonDisabled || alreadySimplified}>
         {isPending ? (
             <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -99,25 +139,27 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
             dangerouslySetInnerHTML={{ __html: recommendation.description }} 
           />
           
-          <TooltipProvider>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <div className={isButtonDisabled ? 'inline-block' : ''}>
-                        {button}
-                    </div>
-                </TooltipTrigger>
-                {limitReached.simplifications && (
-                    <TooltipContent>
-                        <p>You&apos;ve reached your daily limit of {usage.limit.simplifications} AI explanation{usage.limit.simplifications > 1 ? 's' : ''}.</p>
-                    </TooltipContent>
-                )}
-                 {!user && (
-                    <TooltipContent>
-                        <p>Please log in to use the AI Explanation feature.</p>
-                    </TooltipContent>
-                )}
-            </Tooltip>
-          </TooltipProvider>
+          {!alreadySimplified && (
+            <TooltipProvider>
+              <Tooltip>
+                  <TooltipTrigger asChild>
+                      <div className={isButtonDisabled ? 'inline-block' : ''}>
+                          {button}
+                      </div>
+                  </TooltipTrigger>
+                  {limitReached.simplifications && (
+                      <TooltipContent>
+                          <p>You&apos;ve reached your daily limit of {usage.limit.simplifications} AI explanation{usage.limit.simplifications > 1 ? 's' : ''}.</p>
+                      </TooltipContent>
+                  )}
+                  {!user && (
+                      <TooltipContent>
+                          <p>Please log in to use the AI Explanation feature.</p>
+                      </TooltipContent>
+                  )}
+              </Tooltip>
+            </TooltipProvider>
+          )}
 
           {isPending && (
               <div className="space-y-2 rounded-md border border-dashed p-4">
@@ -132,7 +174,7 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
               </div>
           )}
 
-          {!isPending && simplifiedDescription && (
+          {simplifiedDescription && !isPending && (
             <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground space-y-2 rounded-md border border-dashed p-4">
                 <h4 className="flex items-center gap-2 font-semibold text-foreground not-prose">
                   <Sparkles className="w-4 h-4 text-primary" />

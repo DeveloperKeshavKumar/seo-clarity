@@ -166,7 +166,8 @@
             "properties": {
               "id": { "type": "string" },
               "title": { "type": "string" },
-              "description": { "type": "string" }
+              "description": { "type": "string" },
+              "simplifiedDescription": { "type": "string" }
             }
           }
         }

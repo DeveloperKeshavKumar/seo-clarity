@@ -48,7 +48,7 @@ export default function AnalysisDisplay({ result, strategy }: AnalysisDisplayPro
             {result.recommendations.length > 0 ? (
                 result.recommendations.map((rec, index) => (
                     <div key={rec.id}>
-                        <RecommendationItem recommendation={rec} />
+                        <RecommendationItem recommendation={rec} strategy={strategy} />
                         {index < result.recommendations.length - 1 && <Separator className="mt-4" />}
                     </div>
                 ))
