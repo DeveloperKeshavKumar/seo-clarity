@@ -145,8 +145,8 @@ export default function LoginPage() {
     <div className="flex min-h-screen w-full items-center justify-center bg-muted/40 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Welcome</CardTitle>
-          <CardDescription>Sign in or create an account to continue.</CardDescription>
+          <CardTitle className="text-2xl">Sign In</CardTitle>
+          <CardDescription>to access your account</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
             <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
@@ -160,7 +160,7 @@ export default function LoginPage() {
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-background px-2 text-muted-foreground">
-                        Or continue with
+                        OR
                     </span>
                 </div>
             </div>
@@ -182,7 +182,7 @@ export default function LoginPage() {
             )}
             <Button type="submit" name="submit" className="w-full">
                 <LogIn className="mr-2 h-4 w-4" />
-                Continue with Email
+                Sign In
             </Button>
             </form>
         </CardContent>
