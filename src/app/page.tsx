@@ -1,6 +1,7 @@
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart3, ListChecks, Sparkles, Check } from 'lucide-react';
+import { BarChart3, ListChecks, Sparkles, Check, Building } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -28,7 +29,7 @@ const pricingTiers = [
         name: 'Free',
         price: '₹0',
         priceSuffix: '/mo',
-        description: 'For individuals and small teams just getting started.',
+        description: 'For individuals just getting started.',
         features: [
             '1 Analysis per day',
             '1 AI Explanation per day',
@@ -39,36 +40,49 @@ const pricingTiers = [
         href: '/analyze',
     },
     {
+        name: 'Basic',
+        price: '₹499',
+        priceSuffix: '/mo',
+        description: 'For small businesses and freelancers.',
+        features: [
+            '25 Analyses per day',
+            '25 AI Explanations per day',
+            'Advanced SEO Metrics',
+            'Email Support',
+        ],
+        cta: 'Upgrade to Basic',
+        href: '/analyze',
+    },
+    {
         name: 'Pro',
         price: '₹1499',
         priceSuffix: '/mo',
-        description: 'For growing businesses that need more power and insights.',
+        description: 'For growing businesses that need more power.',
         features: [
             '100 Analyses per day',
             'Unlimited AI Explanations',
-            'Advanced SEO Metrics',
-            'Priority Email Support',
             'Historical Data & Trends',
+            'Priority Email Support',
         ],
-        cta: 'Upgrade to Pro',
+        cta: 'Go Pro',
         href: '/analyze',
         featured: true,
     },
-    {
-        name: 'Enterprise',
-        price: 'Contact Us',
-        description: 'For large organizations with custom needs.',
-        features: [
-            'Unlimited Analyses',
-            'All Pro Features',
-            'Dedicated Account Manager',
-            'Custom Integrations',
-            'API Access',
-        ],
-        cta: 'Contact Sales',
-        href: '#',
-    },
 ];
+
+const enterpriseTier = {
+    name: 'Enterprise',
+    description: 'For large organizations with custom needs and high-volume analysis requirements.',
+    features: [
+        'Unlimited Analyses',
+        'All Pro Features',
+        'Dedicated Account Manager',
+        'Custom Integrations & API Access',
+        'Team Management & SSO',
+    ],
+    cta: 'Contact Sales',
+    href: '#',
+};
 
 
 export default function Home() {
@@ -162,6 +176,33 @@ export default function Home() {
               </Card>
             ))}
           </div>
+
+          <Card className="max-w-5xl mx-auto mt-12 overflow-hidden">
+            <div className="md:flex">
+                <div className="md:w-1/3 bg-muted/50 p-8 flex flex-col items-center justify-center text-center">
+                    <Building className="w-12 h-12 text-primary mb-4" />
+                    <h3 className="text-2xl font-bold">{enterpriseTier.name}</h3>
+                    <p className="text-muted-foreground mt-2">{enterpriseTier.description}</p>
+                </div>
+                <div className="md:w-2/3 p-8">
+                    <h4 className="font-semibold text-lg mb-4">Includes everything in Pro, plus:</h4>
+                    <ul className="space-y-4 mb-8 grid sm:grid-cols-2 gap-x-8">
+                        {enterpriseTier.features.map((feature) => (
+                        <li key={feature} className="flex items-start gap-3">
+                            <Check className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
+                            <span>{feature}</span>
+                        </li>
+                        ))}
+                    </ul>
+                    <div className="mt-auto">
+                        <Button asChild size="lg">
+                            <Link href={enterpriseTier.href}>{enterpriseTier.cta}</Link>
+                        </Button>
+                    </div>
+                </div>
+            </div>
+          </Card>
+
         </div>
       </section>
 
