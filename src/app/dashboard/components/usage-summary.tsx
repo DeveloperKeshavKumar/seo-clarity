@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUserUsage } from '@/hooks/use-user-usage';
+import { useUser } from '@/firebase';
 import { Infinity } from 'lucide-react';
 
 function LoadingSkeleton() {
@@ -28,10 +29,15 @@ function LoadingSkeleton() {
 }
 
 export default function UsageSummary() {
-    const { usage, isUsageLoading } = useUserUsage();
+    const { user, isUserLoading } = useUser();
+    const { usage, isUsageLoading: isUsageHookLoading } = useUserUsage();
 
-    if (isUsageLoading) {
+    if (isUserLoading || isUsageHookLoading) {
         return <LoadingSkeleton />;
+    }
+
+    if (!user) {
+        return null;
     }
 
     const { count, limit, tier } = usage;
