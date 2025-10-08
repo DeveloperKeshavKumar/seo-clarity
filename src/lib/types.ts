@@ -1,3 +1,5 @@
+export type Strategy = 'mobile' | 'desktop';
+
 export interface CategoryScore {
   id: string;
   title: string;
@@ -12,12 +14,16 @@ export interface Recommendation {
 
 export interface AnalysisResult {
   url: string;
+  strategy: Strategy;
   overallScore: number;
   categoryScores: CategoryScore[];
   recommendations: Recommendation[];
 }
 
 export type AnalysisState = {
-  result?: AnalysisResult;
+  result?: {
+    mobile: AnalysisResult;
+    desktop: AnalysisResult;
+  };
   error?: string;
 };

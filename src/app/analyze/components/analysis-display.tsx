@@ -1,6 +1,6 @@
 'use client';
 
-import { AnalysisResult } from '@/lib/types';
+import { AnalysisResult, Strategy } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScoreCard } from './score-card';
 import RecommendationItem from './recommendation-item';
@@ -8,23 +8,24 @@ import { Separator } from '@/components/ui/separator';
 
 interface AnalysisDisplayProps {
   result: AnalysisResult;
+  strategy: Strategy;
 }
 
-export default function AnalysisDisplay({ result }: AnalysisDisplayProps) {
+export default function AnalysisDisplay({ result, strategy }: AnalysisDisplayProps) {
   return (
     <div className="space-y-8">
-       <Card>
+      <Card>
         <CardHeader className="text-center">
             <CardDescription>Analysis for</CardDescription>
             <CardTitle className="text-2xl font-bold text-primary break-all">{result.url}</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-center text-sm text-muted-foreground">All scores are based on a mobile performance analysis.</p>
+          <p className="text-center text-sm text-muted-foreground">All scores are based on a {strategy} performance analysis.</p>
         </CardContent>
       </Card>
       <Card className="text-center">
         <CardHeader>
-          <CardDescription>Overall SEO Score</CardDescription>
+          <CardDescription>Overall SEO Score ({strategy})</CardDescription>
           <CardTitle className="text-7xl font-bold text-primary">{result.overallScore}</CardTitle>
         </CardHeader>
         <CardContent>
