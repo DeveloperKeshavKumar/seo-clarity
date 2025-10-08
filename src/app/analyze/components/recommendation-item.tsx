@@ -2,7 +2,7 @@
 
 import { Recommendation } from '@/lib/types';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { AlertCircle, Sparkles } from 'lucide-react';
+import { AlertCircle, Loader2, Sparkles } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { simplifyAction } from '../actions';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -59,7 +59,7 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
     startTransition(async () => {
       setError(null);
       setSimplifiedDescription(null);
-      const result = await simplifyAction(recommendation.description);
+      const result = await simplifyAction({ simplifiedText: '' }, recommendation.description);
       if ('simplifiedText' in result) {
         setSimplifiedDescription(result.simplifiedText);
         updateUserUsage();
@@ -74,8 +74,17 @@ export default function RecommendationItem({ recommendation }: RecommendationIte
 
   const button = (
     <Button variant="outline" size="sm" onClick={handleSimplification} disabled={isButtonDisabled}>
-        <Sparkles className="w-4 h-4 mr-2" />
-        {isPending ? "Simplifying..." : "AI Explanation"}
+        {isPending ? (
+            <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Simplifying...
+            </>
+        ) : (
+            <>
+                <Sparkles className="w-4 h-4 mr-2" />
+                AI Explanation
+            </>
+        )}
     </Button>
   );
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, useEffect, useTransition } from 'react';
+import { useActionState, useState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
 import { analyzeUrl } from '../actions';
 import { Button } from '@/components/ui/button';
@@ -131,6 +131,11 @@ export default function UrlFormWrapper() {
 
   useEffect(() => {
     if (state.result && user && firestore) {
+      if (limitReached.analyses) {
+        // This check is a safeguard, but the button should already be disabled.
+        // The server-side check is the source of truth.
+        return;
+      }
       const { mobile, desktop } = state.result;
       const analysisRef = collection(firestore, 'users', user.uid, 'analyses');
       

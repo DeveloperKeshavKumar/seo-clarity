@@ -7,7 +7,7 @@ import { z } from 'zod';
 const UrlSchema = z.string().url({ message: 'Please enter a valid URL.' });
 const TextSchema = z.string();
 
-export async function simplifyAction(text: string): Promise<{ simplifiedText: string } | { error: string }> {
+export async function simplifyAction(prevState: { simplifiedText: string } | { error: string }, text: string): Promise<{ simplifiedText: string } | { error: string }> {
     const validation = TextSchema.safeParse(text);
     if (!validation.success) {
       return { error: 'Invalid text provided for simplification.' };
